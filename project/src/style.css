@@ -626,10 +626,39 @@ small {
 }
 
 /* CRT and file drawer */
-#deskAward {
+#deskAward,
+.deskPerk {
   position: absolute;
   z-index: 2;
   pointer-events: none;
+}
+.deskPerk {
+  height: auto;
+}
+#deskAward {
+  transform-origin: 50% 92%;
+}
+.deskGlint {
+  position: absolute;
+  pointer-events: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffcecdb 0, #f2fcff44 29%, transparent 70%);
+  animation: desk-glint 440ms ease-out both;
+}
+@keyframes desk-glint {
+  0% {
+    transform: translate(-75%, -45%) scale(0.28);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-22%, -65%) scale(1.15);
+    opacity: 0;
+  }
 }
 #back {
   font-size: 14px;
@@ -672,6 +701,19 @@ small {
 }
 #start {
   font-size: 14px;
+}
+#start.short {
+  padding: 0 12px;
+  gap: 6px;
+  letter-spacing: 0.08em;
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  #start.short svg {
+    display: none;
+  }
+  .controls .wheel {
+    display: none;
+  }
 }
 #grid {
   cursor: pointer;
@@ -1613,9 +1655,14 @@ body[data-stage='work'] #hint {
 #arrows button {
   padding: 0;
   color: #0a2a45;
-  font-size: 13px;
   background: linear-gradient(#7ac5e3, #59a3c7);
-  font-family: sans-serif;
+}
+#arrows svg {
+  width: clamp(12px, calc(var(--key) * 0.45), 16px);
+  height: clamp(12px, calc(var(--key) * 0.45), 16px);
+  fill: currentColor;
+  stroke: none;
+  pointer-events: none;
 }
 .cmdKeys button svg {
   width: 15px;

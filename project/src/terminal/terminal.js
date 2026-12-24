@@ -1,4 +1,4 @@
-import { logo, random, gradient } from './drawings.js';
+import { logo, random, gradient } from '../shared/drawings.js';
 
 // Original six-colour pixel landscapes, drawn at the resolution of the file thumbnails.
 export function landscapeCard(c, index, kind) {

@@ -1,10 +1,10 @@
-import { arrows, FieldMotion, positionMonitor } from './fieldMotion.js';
-import { files, gifts, levels, Archive } from './archive.js';
-import { FileSession } from './refinement.js';
+import { arrows, FieldMotion, positionMonitor } from '../refinement/fieldMotion.js';
+import { files, gifts, levels, Archive } from '../refinement/archive.js';
+import { FileSession } from '../refinement/refinement.js';
 import { landscapeCard, bootFrame } from './terminal.js';
-import { paintAward } from './deskPrizes.js';
-import { trackball } from './trackball.js';
-import { play } from './audio.js';
+import { paintAward } from '../desk/deskPrizes.js';
+import { trackball } from '../refinement/trackball.js';
+import { play } from '../shared/audio.js';
 
 export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, onRotate, mapDesk }) {
   const $ = (id) => document.getElementById(id);
@@ -41,8 +41,8 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     update: describe,
   });
 
-  const roller = trackball(session, onRotate);
   const motion = new FieldMotion(session, reduce);
+  const roller = trackball(session, motion, onRotate);
   const showPosition = positionMonitor(session, $('locator'), $('scope'), $('roller'));
   function configureHints() {
     session.setHints(hints);
@@ -90,13 +90,14 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
   function syncDisplay() {
     const a = archive.display;
     if (a) paintAward($('deskAward'), a.type, archive.book.display + 1);
-    onDisplay(a, archive.book.display + 1);
+    onDisplay(a, archive.book.display + 1, archive.best);
   }
   function perk(n, name) {
+    syncDisplay();
     const banner = $('perks');
     banner.querySelector('use').setAttribute('href', '#i-' + { 2: 'eraser', 5: 'trap', 15: 'music' }[n]);
     banner.querySelector('b').textContent = n * 5 + '%  /  LUMON';
-    banner.querySelector('span').textContent = '解鎖 ' + name;
+    banner.querySelector('span').textContent = n === 15 ? '解鎖 ' + name : name + '已放上桌';
     play(n === 15 ? 'dance' : 'reward');
     banner.hidden = false;
     clearTimeout(timeout);
@@ -304,7 +305,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     );
     const total = archive.awards.length;
     $('collectionNote').textContent = total
-      ? '已完成 ' + total + ' 份檔案。點選獎品放上桌。'
+      ? '已完成 ' + total + ' 份檔案。點選獎品放上桌，點桌上的獎品可近看。'
       : '每份檔案有 20 組數字，完成後就能領取資料夾上標示的獎品。';
     $('list').replaceChildren(
       ...archive.awards
@@ -386,6 +387,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
 
   function cancel() {
     pointer = gesture = null;
+    board.style.cursor = '';
     motion.stop();
     roller.stop();
     session.pointer = null;
@@ -412,6 +414,21 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     motion.stop();
     e.currentTarget.setPointerCapture(e.pointerId);
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, stage };
+    if (stage === 'work' && session.tileAt(...p, layout) >= 0) pointer.last = p;
+  }
+  // A tap picks one digit. A drag moves the paper without selecting or filing.
+  function dragBoard(e, p) {
+    if (!pointer || pointer.id !== e.pointerId || pointer.stage !== 'work') return false;
+    if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > (e.pointerType === 'touch' ? 8 : 5))
+      pointer.moved = true;
+    if (!pointer.moved || !pointer.last) return false;
+    if (Array.isArray(p)) {
+      session.pan((pointer.last[0] - p[0]) / layout.cw, (pointer.last[1] - p[1]) / layout.ch);
+      pointer.last = p;
+    }
+    session.pointer = null;
+    if (!physical) board.style.cursor = 'grabbing';
+    return true;
   }
   function move(e) {
     if (stage !== 'work') return;
@@ -421,12 +438,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     }
     const p = local(e);
     if (physical) e.currentTarget.style.cursor = p === 'ball' ? 'grab' : p ? 'pointer' : 'default';
-    if (
-      pointer &&
-      pointer.id === e.pointerId &&
-      Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > (e.pointerType === 'touch' ? 8 : 5)
-    )
-      pointer.moved = true;
+    if (dragBoard(e, p)) return;
     if (Array.isArray(p) && e.pointerType !== 'touch') session.move(...p, layout);
     else session.pointer = null;
   }
@@ -438,6 +450,8 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     }
     const p = pointer;
     if (!p || p.id !== e.pointerId) return;
+    if (stage === 'work') dragBoard(e, local(e));
+    board.style.cursor = '';
     pointer = null;
     if (p.stage !== stage || p.moved || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
     if (stage === 'boot') {
@@ -456,6 +470,12 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
   board.onpointerup = up;
   board.onpointercancel = cancel;
   board.onpointerleave = () => (session.pointer = null);
+  function wheel(e) {
+    if (stage !== 'work' || blocked() || pointer || roller.held) return;
+    motion.wheel(e, performance.now());
+  }
+  board.addEventListener('wheel', wheel, { passive: false });
+  $('keydeck').addEventListener('wheel', wheel, { passive: false });
   for (const key of $('arrows').children) {
     const dx = Number(key.dataset.dx),
       dy = Number(key.dataset.dy);
@@ -546,7 +566,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     syncDisplay,
     blocked,
     cancel,
-    desk: { down, move, up, wheel: (e) => e.preventDefault() },
+    desk: { down, move, up, wheel },
     get physical() {
       return physical;
     },

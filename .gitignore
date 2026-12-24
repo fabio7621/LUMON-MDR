@@ -1,0 +1,7 @@
+# 系統自動產生的檔案
+.DS_Store
+Thumbs.db
+
+# npm 套件與記錄（project/.gitignore 另外排除 project/dist/）
+node_modules/
+npm-debug.log*

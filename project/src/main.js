@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { pose, applyCamera, room, projectKeyboard, DESK_X, DESK_Z, ROOM_X, ROOM_Z } from './model.js';
-import { FileSession } from './refinement.js';
-import { workstation } from './console.js';
-import { makeDisplay, spot } from './deskPrizes.js';
-import { logo } from './drawings.js';
-import { setSound, play } from './audio.js';
+import { pose, applyCamera, room, projectKeyboard, DESK_X, DESK_Z, ROOM_X, ROOM_Z } from './scene/model.js';
+import { FileSession } from './refinement/refinement.js';
+import { workstation } from './terminal/console.js';
+import { makeDisplay, spot } from './desk/deskPrizes.js';
+import { deskPlay } from './desk/deskPlay.js';
+import { logo } from './shared/drawings.js';
+import { setSound, play } from './shared/audio.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -37,6 +38,9 @@ let cssWidth = 0,
   showToken = 0;
 let timer = 0;
 const fcam = new THREE.PerspectiveCamera(42, 1, 0.016, 36);
+const desktop = deskPlay(still, reduced, () => {
+  if (!animation) animation = requestAnimationFrame(render);
+});
 for (const id of ['mark', 'company']) {
   const canvas = $(id);
   logo(
@@ -115,6 +119,7 @@ const terminalApp = workstation({
   },
   setPhysical: (enabled) => {
     physical = enabled;
+    deskPress = null;
     viewport.style.cursor = enabled ? 'default' : 'grab';
     if (mode === 'work') transition(reduced ? 0 : 410);
   },
@@ -130,9 +135,10 @@ const terminalApp = workstation({
       transition(reduced ? 0 : 540);
     } else go('desk', focus);
   },
-  onDisplay: (item, number) => {
+  onDisplay: (item, number, best) => {
+    desktop.sync(best);
     if (updateModel) updateModel(item, number);
-    if (mode === 'desk') {
+    if (mode === 'desk' || physical) {
       if (env) dirty();
       else stillLayout();
     }
@@ -171,6 +177,9 @@ function stillLayout() {
     roomView = mode === 'room';
   const ar = portrait ? (roomView ? 5 / 12 : 2 / 3) : 2.2;
   cssHeight = Math.max(innerWidth / (portrait ? 5 / 12 : ar), innerHeight);
+  // On wider portrait tablets, keep the front of the desk in the crop.
+  if (portrait && !roomView && mode === 'desk')
+    cssHeight = Math.max(innerWidth / ar, Math.min(cssHeight, innerHeight * 1.38));
   cssWidth = cssHeight * ar;
   still.style.width = cssWidth + 'px';
   still.style.height = cssHeight + 'px';
@@ -184,6 +193,7 @@ function stillLayout() {
   );
 
   feed.hidden = roomView;
+  desktop.layout(project, roomView);
   const prize = $('deskAward');
   prize.hidden = roomView || !terminalApp.archive.display;
   if (!prize.hidden) {
@@ -235,7 +245,12 @@ function adjustStill() {
     my = Math.max(0, cssHeight * scale - innerHeight) / 2;
   panning.x = clamp(panning.x, -mx, mx);
   panning.y = clamp(panning.y, -my, my);
-  const offset = mode === 'desk' && tall() && terminalApp.archive.display ? innerWidth * 0.165 : 0;
+  const offset =
+    mode === 'desk' && !focusAward && terminalApp.archive.display
+      ? tall()
+        ? Math.min(innerWidth * 0.14, cssHeight * 0.059)
+        : cssHeight * 0.141 * clamp((1.33 - ratio()) / 0.36, 0, 1)
+      : 0;
   const x = mode === 'work' ? 0 : clamp(panning.x + offset, -mx, mx),
     y = mode === 'work' && !physical ? cssHeight * 0.124 * scale : panning.y;
   still.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
@@ -248,10 +263,12 @@ function poseForView() {
       at: new THREE.Vector3(DESK_X + spot.x, 0.074, DESK_Z + spot.z),
       fov: Math.max(35, (2 * Math.atan(0.338 / ratio()) * 180) / Math.PI),
     };
-  const frame = pose(ratio(), mode, yaw, pitch, zoom);
-  if (mode === 'desk' && ratio() < 0.92 && terminalApp.archive.display) {
-    frame.pos.x -= 0.115;
-    frame.at.x -= 0.115;
+  const hasPerks = mode === 'desk' && terminalApp.archive.best >= 2;
+  const frame = pose(ratio(), mode, yaw, pitch, zoom * (hasPerks ? 1.08 : 1));
+  if (mode === 'desk' && terminalApp.archive.display) {
+    const offset = 0.112 * clamp((1.33 - ratio()) / 0.36, 0, 1);
+    frame.pos.x -= offset;
+    frame.at.x -= offset;
   }
   return frame;
 }
@@ -275,6 +292,7 @@ function render(now) {
     if (u < 1) animation = requestAnimationFrame(render);
     else tween = null;
   } else frame = poseForView();
+  if (desktop.tick(now) && !animation) animation = requestAnimationFrame(render);
   paintScene();
 }
 function dirty() {
@@ -304,6 +322,8 @@ function transition(duration) {
 }
 function fallback() {
   env = null;
+  updateModel = null;
+  desktop.attach(null);
   world.hidden = true;
   still.hidden = false;
   stillLayout();
@@ -333,6 +353,7 @@ async function initWorld() {
     gl.setSize(innerWidth, innerHeight, false);
     env = room(gl, feed, images);
     updateModel = makeDisplay(env.scene);
+    desktop.attach(env);
     terminalApp.syncDisplay();
     env.setLamp(lamp);
     env.seat.visible = mode === 'room';
@@ -360,11 +381,21 @@ function roomControls() {
   $('view')
     .querySelector('use')
     .setAttribute('href', mode === 'room' ? '#i-seat' : '#i-room');
+  // Leave both earned objects in front of the keyboard clear of the main button.
+  const short =
+    !focusAward &&
+    mode === 'desk' &&
+    terminalApp.archive.best >= 2 &&
+    (innerHeight < 740 || innerWidth < 980) &&
+    ratio() >= 0.81;
+  $('start').classList.toggle('short', short);
   $('start').querySelector('span').textContent = focusAward
     ? '返回座位'
     : mode === 'room'
       ? '回座位工作'
-      : '點擊電腦開機';
+      : short
+        ? '開機'
+        : '點擊電腦開機';
   $('dragLabel').textContent = mode === 'room' && !env ? '左右滑動換視角' : env ? '拖曳環視' : '拖曳查看';
 }
 function go(next, focus = false) {
@@ -506,6 +537,8 @@ function screenHit(e) {
     );
     return ray.ray.intersectsBox(desks) ? 'seat' : undefined;
   }
+  const smallPrize = desktop.hit(e);
+  if (smallPrize) return smallPrize;
   if (!$('deskAward').hidden) {
     const award = $('deskAward').getBoundingClientRect();
     if (
@@ -521,6 +554,10 @@ function screenHit(e) {
     y = ((e.clientY - r.top) * cssHeight) / r.height;
   const within = (a, b, c, d) => x >= a[0] && x <= b[0] && y >= c[1] && y <= d[1];
   const p = project;
+  if (within(p(-0.445, 0.09, 0.084), p(-0.309, 0.09, 0.084), p(0, 0.206, 0.084), p(0, 0, 0.13)))
+    return 'pens';
+  if (within(p(0.35, 0.09, -0.205), p(0.59, 0.09, -0.11), p(0, 0.19, -0.2), p(0, 0, -0.1))) return 'photo';
+  if (within(p(0.55, 0, -0.01), p(0.7, 0, 0.15), p(0, 0.066, -0.016), p(0, 0, 0.15))) return 'tray';
   if (
     within(p(-0.259, 0.46, 0), p(0.259, 0.46, 0), p(0, 0.51, -0.04), p(0, 0.002, -0.005)) ||
     within(p(-0.265, 0, 0.32), p(0.265, 0, 0.32), p(0, 0.045, 0.14), p(0, 0, 0.34))
@@ -534,9 +571,19 @@ function hideHover() {
   viewport.style.cursor = 'grab';
 }
 const points = new Map();
-let pinch;
+let pinch, deskPress;
 viewport.onpointerdown = (e) => {
-  if (physical) return terminalApp.desk.down(e);
+  if (physical) {
+    if (e.button !== 0 || deskPress) return;
+    // In the seated view only intercept a prop outside the CRT and keyboard.
+    const hit = screenHit(e);
+    if ((desktop.label(hit) || hit === 'lamp' || hit === 'manual') && !mapDesk(e)) {
+      viewport.setPointerCapture(e.pointerId);
+      deskPress = { id: e.pointerId, x: e.clientX, y: e.clientY, hit };
+      return;
+    }
+    return terminalApp.desk.down(e);
+  }
   if (e.button !== 0) return;
   viewport.setPointerCapture(e.pointerId);
   points.set(e.pointerId, [e.clientX, e.clientY]);
@@ -568,6 +615,7 @@ viewport.onwheel = (e) => {
   changeZoom(zoom * Math.exp(clamp(e.deltaY, -200, 200) * 0.0012));
 };
 viewport.onpointermove = (e) => {
+  if (deskPress?.id === e.pointerId) return;
   if (physical) return terminalApp.desk.move(e);
   if (points.has(e.pointerId)) points.set(e.pointerId, [e.clientX, e.clientY]);
   if (pinch && points.size === 2) {
@@ -580,19 +628,19 @@ viewport.onpointermove = (e) => {
     const hit = screenHit(e);
     viewport.style.cursor = hit ? 'pointer' : 'grab';
     const label =
-      hit === 'award'
-        ? '獎品收藏'
-        : mode === 'room'
-          ? hit === 'seat' || hit === 'screen'
-            ? '回座位工作'
-            : '回到座位'
-          : hit === 'manual'
-            ? '精算員手冊'
-            : hit === 'lamp'
-              ? lamp
-                ? '關閉桌燈'
-                : '開啟桌燈'
-              : '';
+      mode === 'room'
+        ? hit === 'seat' || hit === 'screen'
+          ? '回座位工作'
+          : '回到座位'
+        : hit === 'manual'
+          ? '精算員手冊'
+          : hit === 'lamp'
+            ? lamp
+              ? '關閉桌燈'
+              : '開啟桌燈'
+            : hit === 'award' && focusAward
+              ? '輕轉獎品'
+              : desktop.label(hit);
     if (!hit || !label) {
       $('hover').hidden = true;
       return;
@@ -635,6 +683,13 @@ viewport.onpointermove = (e) => {
   }
 };
 viewport.onpointerup = (e) => {
+  if (deskPress?.id === e.pointerId) {
+    const d = deskPress;
+    deskPress = null;
+    if (physical && Math.hypot(d.x - e.clientX, d.y - e.clientY) < 9 && screenHit(e) === d.hit)
+      activateProp(d.hit, e);
+    return;
+  }
   if (physical) return terminalApp.desk.up(e);
   const start = drag;
   drag = null;
@@ -653,18 +708,28 @@ viewport.onpointerup = (e) => {
     go(hit === 'screen' || hit === 'seat' ? 'work' : 'desk');
     return;
   }
+  if (hit === 'screen' || hit === 'seat') {
+    if (focusAward) unfocus();
+    else go('work');
+  } else activateProp(hit, e);
+};
+function activateProp(hit, e) {
   if (hit === 'lamp') {
     lamp = !lamp;
     play('lamp');
     env?.setLamp(lamp);
     if (env) dirty();
     else stillLayout();
-  }
-  if (hit === 'award') terminalApp.collection();
-  if (hit === 'manual') helpOpen();
-  if (hit === 'screen' || hit === 'seat') go('work');
-};
+  } else if (hit === 'manual') helpOpen();
+  else if (hit === 'award' && !physical && !focusAward) {
+    focusAward = true;
+    play('select');
+    roomControls();
+    transition(reduced ? 0 : 510);
+  } else desktop.touch(hit, e);
+}
 viewport.onpointercancel = (e) => {
+  deskPress = null;
   if (physical) return terminalApp.cancel();
   drag = pinch = null;
   points.delete(e.pointerId);
@@ -700,9 +765,11 @@ window.addEventListener('keydown', (e) => {
   }
 });
 addEventListener('resize', () => {
+  if (mode === 'desk') roomControls();
   if (mode === 'work') {
     terminalApp.cancel();
     terminalApp.resize();
+    deskPress = null;
   }
   if (!env) stillLayout();
   else {
@@ -712,7 +779,7 @@ addEventListener('resize', () => {
 });
 addEventListener('blur', () => {
   points.clear();
-  pinch = drag = null;
+  pinch = drag = deskPress = null;
   terminalApp.cancel();
   hideHover();
 });

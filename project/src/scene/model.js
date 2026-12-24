@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surface, logo, noise, random, gradient, landscape } from './drawings.js';
+import { surface, logo, noise, random, gradient, landscape } from '../shared/drawings.js';
 const pi = Math.PI,
   v = (...p) => new T.Vector3(...p);
 const materials = new Map(),
@@ -259,11 +259,12 @@ const keyboardZ = 0.231,
   keybedY = 0.022,
   keybedTilt = 0.09,
   keytopY = 0.0352;
+// Rotate one triangular key legend clockwise in canvas coordinates.
 const arrows = [
-  ['ArrowUp', '▲', 0.188, 0.032],
-  ['ArrowLeft', '◀', 0.162, 0.058],
-  ['ArrowDown', '▼', 0.188, 0.058],
-  ['ArrowRight', '▶', 0.214, 0.058],
+  ['ArrowUp', 0, 0.188, 0.032],
+  ['ArrowLeft', -pi / 2, 0.162, 0.058],
+  ['ArrowDown', pi, 0.188, 0.058],
+  ['ArrowRight', pi / 2, 0.214, 0.058],
 ];
 const rollerCenter = [0.189, 0.025, -0.026];
 function keys(p) {
@@ -343,7 +344,7 @@ function keys(p) {
       offset += w;
     });
   });
-  for (const [, symbol, x, z] of arrows) key(x, z, 0.026, symbol, c2);
+  for (const [, angle, x, z] of arrows) key(x, z, 0.026, angle, c2);
   const inked = tex(
     surface(2048, 704, (c, w, h) => {
       c.scale(w / 0.51, h / 0.175);
@@ -351,12 +352,22 @@ function keys(p) {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       for (let [x, z, _, t, m] of labels) {
-        c.font = 'bold ' + (t.length === 1 ? 29 : 18) + 'px Arial';
         c.fillStyle = m === c1 ? '#103959' : '#dbf4ff';
         c.save();
         c.translate(x, z);
         c.scale(1 / 4000, 1 / 4000);
-        c.fillText(t, 0, 1);
+        if (typeof t === 'number') {
+          c.rotate(t);
+          c.beginPath();
+          c.moveTo(0, -12);
+          c.lineTo(14, 10);
+          c.lineTo(-14, 10);
+          c.closePath();
+          c.fill();
+        } else {
+          c.font = 'bold ' + (t.length === 1 ? 29 : 18) + 'px Arial';
+          c.fillText(t, 0, 1);
+        }
         c.restore();
       }
     }),
@@ -438,7 +449,7 @@ function accessories(p) {
   cyl(lamp, grey, 0, 0.026, 0.046, 0.011, 0.004);
   cyl(lamp, ink, 0, 0.03, 0.046, 0.008, 0.006);
   combine(lamp);
-  const mug = group(p, -0.37, 0, 0.084);
+  const mug = group(p, -0.37, 0, 0.084, 'pens');
   mug.rotation.y = 0.13;
   ao(mug, -0.006, 0.001, 0, 0.191, 0.16, 0.51);
   ao(mug, 0, 0.0011, 0, 0.123, 0.118, 0.8);
@@ -480,10 +491,13 @@ function accessories(p) {
     false,
   );
   badgeMesh.rotation.y = 0.21;
+  // Pivot the contents just inside the rim without moving the ceramic cup.
+  combine(mug);
+  const pencils = group(mug, 0, 0.075, 0);
   let penColors = [0xc67635, 0x15417b, 0x183158, 0x374644, 0xe5ae4e, 0x144369, 0x383b38];
   for (let i = 0; i < 7; i++) {
     let angle = (2 * pi * i) / 7;
-    const stick = group(mug, Math.sin(angle) * 0.01, 0.047, Math.cos(angle) * 0.01);
+    const stick = group(pencils, Math.sin(angle) * 0.01, -0.028, Math.cos(angle) * 0.01);
     stick.rotation.set(Math.cos(angle) * 0.33, 0, -Math.sin(angle) * (0.29 + i * 0.023));
     let h = 0.125 + ((i * 19) % 36) * 0.001;
     const col = mat(penColors[i]);
@@ -497,7 +511,9 @@ function accessories(p) {
       box(stick, metal, 0.0055, h, 0, 0.0018, 0.03, 0.002);
     }
   }
-  combine(mug);
+  combine(pencils);
+  // Include the gaps between the pencil shafts in the tap target.
+  cyl(mug, basic({ colorWrite: false, depthWrite: false }), 0, 0.137, 0, 0.051, 0.089, 0.063);
   const book = group(p, 0.415, 0, 0.188, 'manual');
   book.rotation.y = -0.25;
   ao(book, 0, 0.001, 0.003, 0.241, 0.31, 0.34, true);
@@ -542,7 +558,7 @@ function accessories(p) {
     cyl(pen, m, 0, 0, z, r, h, t).rotation.x = pi / 2;
   }
   box(pen, metal, 0, 0.0058, -0.061, 0.003, 0.0015, 0.029, 0.0005);
-  const frame = group(p, 0.465, 0, -0.158);
+  const frame = group(p, 0.465, 0, -0.158, 'photo');
   frame.rotation.y = -0.38;
   ao(frame, 0, 0.001, -0.011, 0.34, 0.117, 0.62);
   const f = group(frame, 0, 0.093, 0);
@@ -554,27 +570,20 @@ function accessories(p) {
   panel(f, printed(1024, 660, landscape), 0, 0.004, 0.0132, 0.192, 0.124);
   box(frame, ink, 0, 0.066, -0.046, 0.052, 0.158, 0.007).rotation.x = 0.58;
   combine(frame);
-  const tray = group(p, 0.625, 0, 0.068);
+  const tray = group(p, 0.625, 0, 0.068, 'tray');
   ao(tray, 0, 0.001, 0, 0.227, 0.244, 0.4, true);
   box(tray, mat(0x344e52), 0, 0.018, 0, 0.149, 0.034, 0.164, 0.005);
-  for (let j = 0; j < 3; j++)
-    box(
-      tray,
-      j === 2 ? mat(0xc3a672) : light,
-      0,
-      0.039 + j * 0.009,
-      0,
-      0.137,
-      0.008,
-      0.16,
-      0.001,
-    ).rotation.y = 0.02 * j;
+  let sheet;
+  for (let j = 0; j < 3; j++) {
+    sheet = box(tray, j === 2 ? mat(0xc3a672) : light, 0, 0.039 + j * 0.009, 0, 0.137, 0.008, 0.16, 0.001);
+    sheet.rotation.y = 0.02 * j;
+  }
   box(tray, ink, 0, 0.035, -0.079, 0.149, 0.06, 0.004);
   for (let side of [-1, 1]) box(tray, mat(0x315258), 0.072 * side, 0.035, 0, 0.004, 0.062, 0.164, 0.001);
   const bulb = new T.PointLight(0xffdda3, 0.21, 0.75, 2);
   bulb.position.set(-0.379, 0.254, -0.094);
   p.add(bulb);
-  return { bulb, lit, book, frame, mug };
+  return { bulb, lit, book, frame, mug, pencils, sheet };
 }
 function chair(p) {
   const ch = group(p, -0.029, -0.742, 0.681, 'seat');

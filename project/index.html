@@ -215,12 +215,20 @@
           </button>
         </div>
         <div id="arrows">
-          <button data-dx="0" data-dy="-1" aria-label="向上平移數字區">▲</button>
-          <button data-dx="-1" data-dy="0" aria-label="向左平移數字區">◀</button>
-          <button data-dx="0" data-dy="1" aria-label="向下平移數字區">▼</button>
-          <button data-dx="1" data-dy="0" aria-label="向右平移數字區">▶</button>
+          <button data-dx="0" data-dy="-1" aria-label="向上平移數字區">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 15 13 1 13Z" /></svg>
+          </button>
+          <button data-dx="-1" data-dy="0" aria-label="向左平移數字區">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 13 1 13 15Z" /></svg>
+          </button>
+          <button data-dx="0" data-dy="1" aria-label="向下平移數字區">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 1 3 15 3Z" /></svg>
+          </button>
+          <button data-dx="1" data-dy="0" aria-label="向右平移數字區">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8 3 15 3 1Z" /></svg>
+          </button>
         </div>
-        <button id="roller" aria-label="拖曳軌跡球移動放大鏡" title="拖曳軌跡球移動放大鏡">
+        <button id="roller" aria-label="拖曳軌跡球移動放大鏡，推到邊緣平移數字區" title="拖曳移動放大鏡，推到邊緣平移數字區">
           <canvas id="orb" width="144" height="144"></canvas>
         </button>
       </div>
@@ -255,7 +263,7 @@
           <div>
             <h3>移動放大鏡與數字區</h3>
             <p>
-              拖曳黑色軌跡球移動放大鏡。數字靠近鏡心時會慢慢放大，移開後縮回。按方向鍵平移整片數字，長按可連續移動。
+              拖黑球移動放大鏡，推到邊緣按住就能平移，放開即停。也能直接拖曳數字區、按方向鍵或滾動滑鼠滾輪。按住 Shift 再滾動可左右移動。
             </p>
           </div>
         </div>
@@ -264,7 +272,7 @@
           <div>
             <h3>點選相鄰數字</h3>
             <p>
-              依上方目標逐顆點選，只能上下左右相連。點已選數字可退回。開啟提示時，三角標會指向目標，「定位」可以找到下一顆。按
+              依目標逐顆點選上下左右相鄰的數字。選中的數字會持續放大發亮，再點可退回。開啟提示後可用「定位」找下一顆。按
               Shift 加方向鍵移動游標，空白鍵選取。
             </p>
           </div>
@@ -273,11 +281,11 @@
           <b>03</b>
           <div>
             <h3>歸檔並收集獎品</h3>
-            <p>點指定箱，或按 1 到 5。順序和箱號都對加 5%。完成 20 組就能領獎，點獎盃更換桌上的展示品。</p>
+            <p>點指定箱或按 1 到 5，答對一組加 5%。達到 10% 和 25% 可獲得桌上小物。完成 20 組後，獎品會擺上桌，點獎盃可更換。</p>
           </div>
         </div>
         <button id="resume">開始工作</button>
-        <small id="saveNote">進度儲存在此瀏覽器。點擊桌燈可開關照明。</small>
+        <small id="saveNote">進度儲存在此瀏覽器。回座位後，試著點點筆筒、相框或獎品。</small>
       </article>
     </dialog>
     <script src="app.js" defer></script>

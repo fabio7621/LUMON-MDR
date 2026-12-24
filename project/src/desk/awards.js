@@ -1,5 +1,5 @@
 // Award cabinet illustrations. Draw in a 600 × 500 design space at the caller's scale.
-import { logo } from './drawings.js';
+import { logo } from '../shared/drawings.js';
 
 const gold = [
   '#674116',

@@ -1,4 +1,4 @@
-// All three sets of arrow keys feed the same bounded field animation.
+// Keep wheel, direct manipulation and key motion on the same bounded field.
 export const arrows = {
   ArrowLeft: [-1, 0],
   ArrowUp: [0, -1],
@@ -15,10 +15,49 @@ export class FieldMotion {
   stop() {
     this.target = null;
     this.hold = null;
+    this.endRoll();
+  }
+  endRoll() {
+    this.edge = null;
+  }
+  // While the ball is held, spend movement on the lens first. Keep a little
+  // space around its centre for reading incoming digits at the viewport edge.
+  roll(dx, dy, time) {
+    const s = this.session;
+    if (s.ready || s.busy || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    this.target = this.hold = null;
+    const split = (delta, lens, size, page, limit, held) => {
+      if (!delta) return [0, 0, held];
+      const sign = Math.sign(delta);
+      const distance = (delta > 0 ? 1 - lens : lens) * size;
+      const excess = Math.max(0, Math.abs(delta) - Math.max(0, distance - 1.15));
+      const available = delta > 0 ? limit - page : page;
+      const pan = sign * Math.min(available, excess);
+      return [delta - pan, pan, excess > 0 && available > excess ? sign : 0];
+    };
+    const [lx, px, ex] = split(dx, s.lens.x, s.nx, s.pageX, s.cols - s.nx, this.edge?.x || 0);
+    const [ly, py, ey] = split(dy, s.lens.y, s.ny, s.pageY, s.rows - s.ny, this.edge?.y || 0);
+    s.moveLens(lx, ly);
+    if (px || py) s.pan(px, py);
+    if (!ex && !ey) this.endRoll();
+    else if (this.edge?.x !== ex || this.edge?.y !== ey) this.edge = { x: ex, y: ey, last: time + 115 };
+  }
+  wheel(e, time) {
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const s = this.session;
+    if (s.ready || s.busy || this.hold || this.edge) return;
+    // DOM deltaMode 0 is pixels, 1 lines and 2 pages.
+    const scale = (size) => (e.deltaMode === 2 ? size * 0.8 : e.deltaMode === 1 ? 1 : 1 / 36);
+    const horizontal = e.shiftKey && !e.deltaX;
+    const x = (horizontal ? e.deltaY : e.deltaX) * scale(s.nx);
+    const y = horizontal ? 0 : e.deltaY * scale(s.ny);
+    if ((x || y) && Number.isFinite(x) && Number.isFinite(y)) this.nudge(x, y, time);
   }
   nudge(dx, dy, time) {
     const s = this.session;
     if (s.ready || s.busy) return;
+    this.endRoll();
     if (this.reduced) return s.shift(dx, dy);
     if (!this.target) {
       this.target = { x: s.pageX, y: s.pageY };
@@ -43,6 +82,12 @@ export class FieldMotion {
   tick(now) {
     const s = this.session;
     if (s.busy || s.ready) return this.stop();
+    if (this.edge && now > this.edge.last) {
+      const { x, y, last } = this.edge;
+      const distance = (Math.min(65, now - last) * 0.009) / Math.hypot(x, y);
+      this.edge.last = now;
+      if (!s.pan(x * distance, y * distance)) this.endRoll();
+    }
     if (this.hold && now >= this.hold.next) {
       const h = this.hold;
       const steps = Math.min(4, 1 + Math.floor((now - h.next) / 72));

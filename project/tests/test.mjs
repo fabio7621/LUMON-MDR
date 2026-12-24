@@ -1,8 +1,13 @@
-import { FieldMotion } from './fieldMotion.js';
+import { FieldMotion } from '../src/refinement/fieldMotion.js';
+import './motion.test.mjs';
+import './arrow.test.mjs';
+import './selection.test.mjs';
+import './perkObjects.test.mjs';
+import { nudgeObject } from '../src/desk/deskPlay.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Archive, files } from './archive.js';
-import { adjacent, FileSession } from './refinement.js';
+import { Archive, files } from '../src/refinement/archive.js';
+import { adjacent, FileSession } from '../src/refinement/refinement.js';
 
 const desktop = [1280, 880];
 const mobile = [720, 1140];
@@ -681,5 +686,45 @@ test('Screen and desk keys pan continuously, stay bounded, and leave lens and pi
     near(f.pageY, f.rows - f.ny);
     assert.deepEqual([f.lens.x, f.lens.y], lens);
     assert.deepEqual(f.path, [f.solution[0]]);
+  }
+});
+
+test('Small desk prizes persist across files, replays and recovery of a missing display', () => {
+  const store = memory();
+  const f = session({ archive: new Archive(store) });
+  const load = () => new Archive(store);
+  assert.equal(f.archive.best, 0);
+  for (let i = 0; i < 20; i++) {
+    solve(f, i * 2000);
+    assert.equal(load().best, i + 1);
+  }
+  f.archive.replay();
+  f.archive.select(1);
+  assert.equal(load().best, 20);
+  const book = f.archive.book;
+  delete book.display;
+  f.archive.save();
+  assert.deepEqual(load().display, book.collection[0]);
+});
+
+test('Repeated desk interactions settle exactly at the original pose', () => {
+  for (const key of ['tray', 'photo', 'pens', 'award', 'eraser', 'trap']) {
+    const v = () => ({
+      x: 0,
+      y: 0,
+      z: 0,
+      set(x, y, z) {
+        Object.assign(this, { x, y, z });
+      },
+    });
+    const mesh = { position: v(), rotation: v(), scale: v(), userData: { homeX: -1.007 } };
+    mesh.scale.set(1, 1, 1);
+    nudgeObject(key, mesh, 0);
+    const original = JSON.stringify(mesh);
+    nudgeObject(key, mesh, 0.14);
+    assert.notEqual(JSON.stringify(mesh), original, key);
+    nudgeObject(key, mesh, 0.3);
+    nudgeObject(key, mesh, 1);
+    assert.equal(JSON.stringify(mesh), original, key);
   }
 });

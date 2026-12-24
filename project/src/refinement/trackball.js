@@ -67,30 +67,44 @@ function ballRenderer(canvas) {
     return q;
   };
 }
-export function trackball(session, onRotate) {
+// Starting near a phone's bottom or right edge leaves less travel.
+// Adjust the gain only on the constrained axes, keeping it equal on reversal.
+export function ballRate(touch, start, extent, cells) {
+  const room = Math.max(26, Math.min(start, extent - start) - 12);
+  return Math.min(0.56, Math.max(touch ? 0.095 : 0.065, (cells * 0.52) / room));
+}
+export function trackball(session, motion, onRotate) {
   const button = document.getElementById('roller');
   const draw = ballRenderer(document.getElementById('orb'));
   let active = null;
   function stop() {
+    motion.endRoll();
     active = null;
     button.classList.remove('rolling');
   }
   function down(e) {
     if (e.button !== 0 || active || session.busy || session.ready) return;
+    motion.stop();
     e.currentTarget.setPointerCapture(e.pointerId);
     button.classList.add('rolling');
-    active = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    const touch = e.pointerType === 'touch';
+    active = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      rx: ballRate(touch, e.clientX, innerWidth, session.nx),
+      ry: ballRate(touch, e.clientY, innerHeight, session.ny),
+    };
     session.pointer = null;
   }
   function move(e) {
     if (!active || e.pointerId !== active.id) return;
-    const rate = e.pointerType === 'touch' ? 0.095 : 0.065;
-    const dx = (e.clientX - active.x) * rate,
-      dy = (e.clientY - active.y) * rate;
+    const dx = (e.clientX - active.x) * active.rx,
+      dy = (e.clientY - active.y) * active.ry;
     active.x = e.clientX;
     active.y = e.clientY;
     if (!dx && !dy) return;
-    session.moveLens(dx, dy);
+    motion.roll(dx, dy, performance.now());
     onRotate(draw(dx, dy));
   }
   function up(e) {

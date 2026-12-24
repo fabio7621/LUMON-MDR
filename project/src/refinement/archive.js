@@ -46,7 +46,9 @@ export class Archive {
         book.collection = (Array.isArray(saved.collection) ? saved.collection : []).filter(
           (a) => a && valid(a.type, 3) && valid(a.file, files.length) && valid(a.round, 1e7),
         );
-        if (valid(saved.display, book.collection.length)) book.display = saved.display;
+        book.display = valid(saved.display, book.collection.length)
+          ? saved.display
+          : book.collection.length - 1;
       } else {
         const old = JSON.parse(this.storage?.getItem('mdr.workstation.v3') || 'null');
         if (old && valid(old.serial, 1e7)) {
@@ -71,6 +73,10 @@ export class Archive {
   }
   get display() {
     return this.awards[this.book.display];
+  }
+  // Small prizes stay unlocked across folders and repeat play.
+  get best() {
+    return this.awards.length ? 20 : Math.max(...this.book.records.map((r) => r.refined.length));
   }
   record(i = this.index) {
     return this.book.records[i];

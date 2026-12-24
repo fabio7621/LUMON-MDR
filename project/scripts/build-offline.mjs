@@ -4,7 +4,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (name) => readFile(join(root, name), 'utf8');
 const files = {};
 const types = { png: 'image/png', webp: 'image/webp' };
@@ -20,7 +20,7 @@ function replaceOnce(input, search, replacement) {
   return input.replace(search, () => replacement);
 }
 
-let main = await read('main.js');
+let main = await read('src/main.js');
 main = replaceOnce(main, "img.src = 'assets/' + src;", "img.src = embeddedAssets[src];");
 main = replaceOnce(
   main,
@@ -30,8 +30,8 @@ main = replaceOnce(
 const bundle = await build({
   stdin: {
     contents: 'const embeddedAssets = ' + JSON.stringify(files) + ';\n' + main,
-    sourcefile: 'main.js',
-    resolveDir: root,
+    sourcefile: 'src/main.js',
+    resolveDir: join(root, 'src'),
   },
   write: false,
   bundle: true,
@@ -41,7 +41,7 @@ const bundle = await build({
   target: 'es2020',
 });
 const js = bundle.outputFiles[0].text;
-const css = await read('style.css');
+const css = await read('src/style.css');
 const license = await read('node_modules/three/LICENSE');
 if (/<\/script/i.test(js) || /<\/style/i.test(css)) throw new Error('Unsafe inline terminator');
 let html = await read('index.html');

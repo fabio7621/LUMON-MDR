@@ -171,6 +171,21 @@ function makeStudio(ctx) {
       rustle(delay + 0.039, 1650 * r, 0.036, 0.105 * v, 900);
     };
     switch (name) {
+      case 'pencils':
+        for (const [i, hz] of [730, 960, 610, 820].entries()) {
+          const delay = [0, 0.048, 0.14, 0.235][i];
+          rustle(delay, 2500, 0.038, 0.075 / (i + 1), 820);
+          note(delay, hz, 0.055, 0.042 / (i + 1), hz * 0.91, 'triangle');
+        }
+        break;
+      case 'rubber':
+        rustle(0, 950, 0.11, 0.07, 390);
+        note(0.1, 134, 0.06, 0.044, 72, 'triangle');
+        break;
+      case 'weave':
+        rustle(0, 2300, 0.14, 0.075, 1300, 0.04);
+        rustle(0.15, 1300, 0.15, 0.055, 2200, 0.04);
+        break;
       case 'boot':
         rustle(0, 340, 0.48, 0.07, 1700, 0.065);
         note(0.015, 92, 0.7, 0.045, 138.6);

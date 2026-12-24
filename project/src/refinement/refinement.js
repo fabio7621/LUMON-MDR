@@ -1,5 +1,5 @@
 import { Magnifier } from './magnifier.js';
-import { logo, random, gradient } from './drawings.js';
+import { logo, random, gradient } from '../shared/drawings.js';
 import { Archive, files, milestones } from './archive.js';
 export const tempers = ['WO', 'FC', 'DR', 'MA'];
 export const emotions = ['悲傷', '歡愉', '恐懼', '惡意'];
@@ -304,7 +304,7 @@ export class FileSession {
     const n = this.path.length;
     const chosen = this.path.map((i) => this.digits[i]).join(' ');
     if (this.path.some((p, i) => this.digits[p] !== this.goal[i])) {
-      this.notify('已選 ' + chosen + '　·　橘框表示不符，可退回重選');
+      this.notify('已選 ' + chosen + '　·　上方橘色數字表示不符，可退回重選');
       return;
     }
     if (this.completePath) {
@@ -312,7 +312,7 @@ export class FileSession {
       return;
     }
     if (n) this.notify('下一顆請選相鄰的 ' + this.goal[n] + '　·　再點一次可退回');
-    else this.notify('拖黑球移動放大鏡，按方向鍵平移，逐顆點選相鄰數字');
+    else this.notify('拖黑球到邊緣可平移，也能直接拖曳數字區');
   }
   pick(n, now = performance.now()) {
     if (this.ready || this.busy || !Number.isInteger(n) || n < 0 || n >= this.digits.length) return false;
@@ -457,6 +457,7 @@ export class FileSession {
     const mono = 'ui-monospace, "SFMono-Regular", "Liberation Mono", Consolas, monospace';
     const ink = '#a2dcff',
       strong = '#d7f7ff',
+      locked = '#f0fdff',
       dim = '#78aed6',
       back = '#051b34';
     const text = (s, x, y, size, color = ink, align = 'center', weight = '500') => {
@@ -549,13 +550,11 @@ export class FileSession {
         const x = start + j * step,
           y = mid;
         const entered = j < this.path.length,
-          filled = entered && (!this.hints || this.digits[this.path[j]] === this.goal[j]);
-        if (entered && !filled)
-          rect(x - step * 0.41, y - sz * 0.78, step * 0.82, sz * 1.56, '#ffbd80', 2.5 * unit);
+          mismatch = entered && this.hints && this.digits[this.path[j]] !== this.goal[j];
         const next = j === this.path.length;
-        if (filled) {
-          c.fillStyle = ink;
-          c.fillRect(x - step * 0.41, y - sz * 0.78, step * 0.82, sz * 1.56);
+        if (entered) {
+          c.shadowBlur = 9 * unit;
+          c.shadowColor = mismatch ? '#ff974e' : '#6ed3ff';
         }
         if (next && this.hints) {
           line(x - step * 0.36, y + sz * 0.82, x + step * 0.36, y + sz * 0.82, strong, 3 * unit);
@@ -564,11 +563,12 @@ export class FileSession {
           this.goal[j],
           x,
           y + 1,
-          sz * 1.26,
-          filled ? back : next && this.hints ? strong : ink,
+          sz * (entered ? 1.4 : 1.26),
+          mismatch ? '#ffbd80' : entered ? locked : next && this.hints ? strong : ink,
           'center',
           '700',
         );
+        c.shadowBlur = 0;
       }
     }
     const px = Math.min(cw, ch);
@@ -596,7 +596,9 @@ export class FileSession {
         const picked = this.path.includes(n);
         if (picked && fly) continue;
         let [x, y] = pos(n);
-        const focus = optics ? this.lens.strength(n, x, y, cw, ch) : 0;
+        // Keep tracking the real lens under a selection so undo immediately restores its current gain.
+        const lensFocus = optics ? this.lens.strength(n, x, y, cw, ch) : 0;
+        const focus = picked ? 1 : lensFocus;
         // Attenuate the drift under the lens to keep neighboring glyphs in their own hit areas.
         if (focus) {
           x += (side + (col + 0.5 - this.pageX) * cw - x) * focus * 0.68;
@@ -616,15 +618,14 @@ export class FileSession {
         const selectedNeighbor = this.hints && selected && !this.completePath && adjacent(last, n, this.cols);
         const emphasis = accent ? clue * (0.22 + 0.78 * pulse) : 0;
         const scale = 1 + Math.min(0.81, 0.78 * focus + emphasis * (1 - focus) + (lit ? 0.24 : 0));
+        // Leave room for two adjacent selected rows to drift on short screens.
+        const size = picked ? Math.min(font * scale, ch * 1.1) : font * scale;
         const light = !mini && (lit || accent || selectedNeighbor || focus > 0.22 || n === hovered);
-        const square = px * (0.835 + 0.12 * focus);
-        if (picked) {
-          c.fillStyle = n === last ? strong : '#86c5ef';
-          c.fillRect(x - square / 2, y - square / 2, square, square);
-        } else if (lit || this.cursor === n || this.denied?.n === n) {
+        if (!picked && (lit || this.cursor === n || this.denied?.n === n)) {
           if (lit) {
             line(x - 0.35 * px, y + 0.42 * px, x + 0.35 * px, y + 0.42 * px, strong, (4 + 2 * pulse) * unit);
           } else {
+            const square = px * (0.835 + 0.12 * focus);
             rect(
               x - square / 2,
               y - square / 2,
@@ -635,16 +636,16 @@ export class FileSession {
             );
           }
         }
-        if (!picked && (lit || (accent && pulse > 0.52) || focus > 0.35)) {
-          c.shadowBlur = (lit ? 15 : 6 + focus * 4) * unit;
+        if (lit || (accent && pulse > 0.52) || focus > 0.35) {
+          c.shadowBlur = (picked ? 12 : lit ? 15 : 6 + focus * 4) * unit;
           c.shadowColor = '#6ed3ff';
         }
         text(
           this.digits[n],
           x,
           y + 1,
-          picked ? font * (1 + 0.45 * focus) : font * scale,
-          picked ? back : light ? strong : selected ? '#7dafd2' : ink,
+          size,
+          picked ? locked : light ? strong : selected ? '#7dafd2' : ink,
           'center',
           picked || lit || mini || accent || focus > 0.45 ? '600' : '500',
         );

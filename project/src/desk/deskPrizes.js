@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { surface } from './drawings.js';
+import { surface } from '../shared/drawings.js';
 import { drawAward } from './awards.js';
-import { DESK_X, DESK_Z } from './model.js';
+import { DESK_X, DESK_Z } from '../scene/model.js';
 
 export const spot = { x: -0.36, z: 0.254 };
 export function paintAward(canvas, type, number) {
@@ -16,6 +16,7 @@ export function makeDisplay(scene) {
   parent.position.set(DESK_X + spot.x, 0.002, DESK_Z + spot.z);
   parent.rotation.y = 0.34;
   parent.userData.hit = 'award';
+  parent.name = 'desk-prize';
   scene.add(parent);
   const ceramic = 0xf3f3e9,
     blue = 0x102e45,
