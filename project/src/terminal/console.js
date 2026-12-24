@@ -52,7 +52,8 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     button.setAttribute('aria-label', text);
   }
   function toolbarLabels() {
-    labelButton($('back'), stage === 'work' || stage === 'complete' ? t('檔案索引', 'Files') : t('返回座位', 'Back to desk'));
+    const backToFiles = stage === 'work' || stage === 'complete';
+    labelButton($('back'), backToFiles ? t('檔案索引', 'Files') : t('返回座位', 'Back to desk'));
     labelButton($('perspective'), physical ? t('放大螢幕', 'Zoom in') : t('桌面操作', 'Desk view'));
     $('hints').title = hints ? t('關閉提示', 'Turn hints off') : t('開啟提示', 'Turn hints on');
   }
@@ -191,7 +192,10 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
   }
   function describeBoot() {
     messages(t('點一下可略過開機', 'Tap to skip startup'));
-    board.setAttribute('aria-label', t('路曼工業開機中，點一下略過', 'Lumon Industries is starting up. Tap to skip.'));
+    board.setAttribute(
+      'aria-label',
+      t('路曼工業開機中，點一下略過', 'Lumon Industries is starting up. Tap to skip.'),
+    );
   }
   function boot() {
     page('boot');
@@ -214,17 +218,24 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     const rec = archive.record(index);
     const finished = rec.refined.length === 20;
     const level = levelNames()[index % 3];
+    const gifts = giftNames();
+    const gift = archive.gift(index);
     $('location').textContent = t(place + '　／　' + level, level);
-    $('incentive').querySelector('span').textContent =
-      (finished ? t('下次獎品・', 'Next · ') : '') + giftNames()[(archive.gift(index) + Number(finished)) % 3];
-    const action = finished ? t('再次挑戰', 'Replay') : rec.refined.length ? t('繼續精算', 'Resume') : t('開啟檔案', 'Open file');
+    $('incentive').querySelector('span').textContent = finished
+      ? t('下次獎品・', 'Next · ') + gifts[(gift + 1) % gifts.length]
+      : gifts[gift];
+    const action = finished
+      ? t('再次挑戰', 'Replay')
+      : rec.refined.length
+        ? t('繼續精算', 'Resume')
+        : t('開啟檔案', 'Open file');
     $('enterFile').textContent = action;
     $('openFile').setAttribute('aria-label', action + ' ' + name + t('，' + place + '，', ', ') + level);
     tabs.forEach((el) => el.setAttribute('aria-label', t('翻到 ', 'Go to ') + el.title));
     messages(
       finished
         ? t('本檔已完成，再次挑戰可獲得新一件獎品', 'File complete. Replay to earn another prize.')
-        : t('上下滑動或用方向鍵翻頁，點資料夾進入工作', 'Swipe or use arrow keys to browse. Tap a folder to open it.'),
+        : t('上下滑動或用方向鍵翻頁，點資料夾進入工作', 'Swipe or use arrow keys. Tap a folder to open it.'),
     );
   }
   function showFile(direction = 0) {
@@ -340,7 +351,8 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     const gifts = giftNames();
     const labels = t(['鋼筆', '肖像相框', '肖像杯'], ['Pen', 'Frame', 'Mug']);
     const counts = gifts.map((_, i) => unlocked(i).length);
-    $('galleryTitle').textContent = t('最佳員工收藏　', 'Top Employee Awards · ') + counts.filter(Boolean).length + ' / 3';
+    $('galleryTitle').textContent =
+      t('最佳員工收藏　', 'Top Employee Awards · ') + counts.filter(Boolean).length + ' / 3';
     gallery.querySelector('.awardsRow').replaceChildren(
       ...labels.map((label, i) => {
         const el = document.createElement('div'),
@@ -358,9 +370,12 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     $('collectionNote').textContent = total
       ? t(
           `已完成 ${total} 份檔案。點選獎品放上桌，點桌上的獎品可近看。`,
-          `${total} ${total === 1 ? 'file' : 'files'} complete. Choose a prize to display, then tap it on your desk for a closer look.`,
+          `${total} ${total === 1 ? 'file' : 'files'} complete. Pick a prize, then tap it on your desk for a closer look.`,
         )
-      : t('每份檔案有 20 組數字，完成後就能領取資料夾上標示的獎品。', 'File all 20 groups to earn the prize shown on the folder.');
+      : t(
+          '每份檔案有 20 組數字，完成後就能領取資料夾上標示的獎品。',
+          'File all 20 groups to earn the prize shown on the folder.',
+        );
     $('list').replaceChildren(
       ...archive.awards
         .map((a, i) => {

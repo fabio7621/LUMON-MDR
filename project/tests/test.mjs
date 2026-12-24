@@ -434,6 +434,31 @@ test('Incorrect order resets the path, incorrect bin allows retry, incomplete in
   assert.equal(f.report, null);
 });
 
+test('Language survives a reload independently of the archive and works with storage disabled', async (context) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  context.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else delete globalThis.localStorage;
+  });
+  const storage = memory({ 'mdr.workstation.v4': 'saved-game' });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+  const first = await import('../src/shared/i18n.js?first');
+  assert.equal(first.getLanguage(), 'zh');
+  first.setLanguage('en');
+  const reload = await import('../src/shared/i18n.js?reload');
+  assert.equal(reload.t('提示', 'Hints'), 'Hints');
+  assert.equal(storage.getItem('mdr.workstation.v4'), 'saved-game');
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() { throw new Error('Storage disabled'); },
+  });
+  const privateWindow = await import('../src/shared/i18n.js?private');
+  assert.equal(privateWindow.getLanguage(), 'zh');
+  privateWindow.setLanguage('en');
+  assert.equal(privateWindow.getLanguage(), 'en');
+});
+
 test('Switching languages updates live field feedback and preserves the active puzzle', (context) => {
   const initial = getLanguage();
   context.after(() => setLanguage(initial));

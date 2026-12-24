@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#102e31" />
-    <title>巨量資料精算部 － Lumon Industries</title>
+    <title data-en="Macrodata Refinement – Lumon Industries">巨量資料精算部 － Lumon Industries</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230a253e'/%3E%3Cpath fill='%23c3eeff' d='M20 4C18 10 10 17 10 23a10 10 0 0020 0C30 17 22 10 20 4Z'/%3E%3C/svg%3E"
@@ -14,6 +14,10 @@
   <body data-mode="desk">
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
       <defs>
+        <symbol id="i-github" viewBox="0 0 24 24">
+          <path fill="currentColor" stroke="none"
+            d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.754-1.335-1.754-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+        </symbol>
         <symbol id="i-folder" viewBox="0 0 24 24">
           <path
             d="M2 18.5V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v10.5a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"
@@ -80,13 +84,13 @@
         </symbol>
       </defs>
     </svg>
-    <main aria-label="路曼工業工作站">
+    <main aria-label="路曼工業工作站" data-en-label="Lumon Industries workstation">
       <div id="viewport">
         <div id="still">
           <canvas id="deskAward" width="600" height="500" hidden></canvas>
           <img alt="" id="photo" draggable="false" /><canvas id="feed" width="1280" height="960"></canvas>
         </div>
-        <canvas id="world" aria-label="3D 辦公座位，可拖曳視角或點擊電腦" role="img"></canvas>
+        <canvas id="world" aria-label="3D 辦公座位，可拖曳視角或點擊電腦" data-en-label="3D workstation. Drag to look around or click the computer to start." role="img"></canvas>
       </div>
       <div class="shade"></div>
       <div id="terminal" hidden>
@@ -99,10 +103,10 @@
             role="application"
             aria-label="依照目標順序逐顆點擊相鄰的數字，再點分類箱提交"
           ></canvas>
-          <section class="crt" id="catalog" hidden aria-label="檔案索引">
+          <section class="crt" id="catalog" hidden aria-label="檔案索引" data-en-label="File Index">
             <div class="indexHead">
               <div>
-                <svg><use href="#i-folder" /></svg>檔案索引
+                <svg><use href="#i-folder" /></svg><span data-en="File Index">檔案索引</span>
               </div>
               <span id="fileNum"></span>
             </div>
@@ -130,22 +134,22 @@
               </button>
             </div>
             <div class="pagination">
-              <button id="prevFile" aria-label="上一份檔案">
-                <svg><use href="#i-back" /></svg>上頁
+              <button id="prevFile" aria-label="上一份檔案" data-en-label="Previous file">
+                <svg><use href="#i-back" /></svg><span data-en="Prev">上頁</span>
               </button>
               <div id="tabs"></div>
-              <button id="nextFile" aria-label="下一份檔案">
-                下頁<svg><use href="#i-back" /></svg>
+              <button id="nextFile" aria-label="下一份檔案" data-en-label="Next file">
+                <span data-en="Next">下頁</span><svg><use href="#i-back" /></svg>
               </button>
             </div>
           </section>
           <section id="complete" class="crt" hidden>
             <div class="stars" aria-hidden="true"></div>
             <div id="fileComplete"></div>
-            <h1>本期最佳員工</h1>
+            <h1 data-en="Top Employee">本期最佳員工</h1>
             <canvas id="winner" width="600" height="500"></canvas>
             <p id="won"></p>
-            <div><button id="exhibit">回座位看獎品</button><button id="next">挑選其他檔案</button></div>
+            <div><button id="exhibit" data-en="View at desk">回座位看獎品</button><button id="next" data-en="Choose a file">挑選其他檔案</button></div>
           </section>
           <div class="glass"></div>
         </div>
@@ -155,9 +159,25 @@
         <div><b></b><span></span></div>
       </div>
       <header>
+        <div class="utilities">
+          <div id="author">
+            <button id="github" aria-controls="profile" aria-expanded="false"
+              aria-label="作者的 GitHub" data-en-label="Creator’s GitHub">
+              <svg aria-hidden="true"><use href="#i-github" /></svg>
+            </button>
+            <a id="profile" href="https://github.com/fabio7621" target="_blank" rel="noopener noreferrer" hidden>
+              <span><small>GitHub</small><strong>@fabio7621</strong></span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg>
+            </a>
+          </div>
+          <div id="languages" role="group" aria-label="語言" data-en-label="Language">
+            <button data-language="zh" lang="zh-Hant-TW" aria-label="繁體中文" aria-pressed="true">中</button>
+            <button data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+          </div>
+        </div>
         <div id="brand">
           <canvas id="mark" width="420" height="262"></canvas>
-          <div><strong>巨量資料精算部</strong><span>MACRODATA REFINEMENT</span></div>
+          <div><strong data-en="Macrodata Refinement">巨量資料精算部</strong><span data-en="LUMON INDUSTRIES">MACRODATA REFINEMENT</span></div>
         </div>
         <button id="back">
           <svg><use href="#i-back" /></svg><span id="backTitle">返回座位</span>
@@ -166,15 +186,15 @@
           <svg><use href="#i-table" /></svg><span>桌面操作</span>
         </button>
         <div class="actions">
-          <button id="hints" aria-label="操作提示" aria-pressed="true" title="關閉提示">
-            <svg><use href="#i-tip" /></svg><span>提示</span><i></i>
+          <button id="hints" aria-label="操作提示" data-en-label="Hints" aria-pressed="true" title="關閉提示">
+            <svg><use href="#i-tip" /></svg><span data-en="Hints">提示</span><i></i>
           </button>
-          <button class="icon" id="collection" aria-label="獎品收藏" title="獎品收藏">
+          <button class="icon" id="collection" aria-label="獎品收藏" data-en-label="Prize collection" title="獎品收藏">
             <svg><use href="#i-award" /></svg></button
           ><button class="icon" id="sound" title="關閉音效" aria-label="關閉音效" aria-pressed="true">
             <svg><use href="#i-sound" /></svg>
           </button>
-          <button class="icon" id="help" title="精算員手冊" aria-label="精算員手冊">
+          <button class="icon" id="help" title="精算員手冊" aria-label="精算員手冊" data-en-label="Refiner’s Manual">
             <svg><use href="#i-help" /></svg>
           </button>
           <button class="icon" id="full" title="全螢幕" aria-label="全螢幕">
@@ -188,7 +208,7 @@
             ><svg><use href="#i-drag" /></svg><span id="dragLabel">拖曳環視</span></span
           >
           <span class="wheel"
-            ><svg><use href="#i-mouse" /></svg>滾輪縮放</span
+            ><svg><use href="#i-mouse" /></svg><span data-en="Scroll to zoom">滾輪縮放</span></span
           >
         </div>
         <button id="start">
@@ -207,28 +227,28 @@
           <div id="locator" role="img"><span id="scope"></span></div>
         </div>
         <div class="cmdKeys">
-          <button id="undo" aria-label="退回一顆">
-            <svg><use href="#i-undo" /></svg>退回
+          <button id="undo" aria-label="退回一顆" data-en-label="Undo last digit">
+            <svg><use href="#i-undo" /></svg><span data-en="Undo">退回</span>
           </button>
-          <button id="tip" aria-label="定位下一顆數字">
-            <svg><use href="#i-tip" /></svg>定位
+          <button id="tip" aria-label="定位下一顆數字" data-en-label="Find the next digit">
+            <svg><use href="#i-tip" /></svg><span data-en="Find">定位</span>
           </button>
         </div>
         <div id="arrows">
-          <button data-dx="0" data-dy="-1" aria-label="向上平移數字區">
+          <button data-dx="0" data-dy="-1" aria-label="向上平移數字區" data-en-label="Pan up">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 15 13 1 13Z" /></svg>
           </button>
-          <button data-dx="-1" data-dy="0" aria-label="向左平移數字區">
+          <button data-dx="-1" data-dy="0" aria-label="向左平移數字區" data-en-label="Pan left">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 13 1 13 15Z" /></svg>
           </button>
-          <button data-dx="0" data-dy="1" aria-label="向下平移數字區">
+          <button data-dx="0" data-dy="1" aria-label="向下平移數字區" data-en-label="Pan down">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 1 3 15 3Z" /></svg>
           </button>
-          <button data-dx="1" data-dy="0" aria-label="向右平移數字區">
+          <button data-dx="1" data-dy="0" aria-label="向右平移數字區" data-en-label="Pan right">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8 3 15 3 1Z" /></svg>
           </button>
         </div>
-        <button id="roller" aria-label="拖曳軌跡球移動放大鏡，推到邊緣平移數字區" title="拖曳移動放大鏡，推到邊緣平移數字區">
+        <button id="roller" aria-label="拖曳軌跡球移動放大鏡，推到邊緣平移數字區" data-en-label="Drag the trackball to move the lens. Hold at the edge to pan." title="拖曳移動放大鏡，推到邊緣平移數字區">
           <canvas id="orb" width="144" height="144"></canvas>
         </button>
       </div>
@@ -236,7 +256,7 @@
     </main>
     <dialog id="gallery" aria-labelledby="galleryTitle">
       <article>
-        <button id="closeGallery" class="icon" aria-label="關閉收藏">
+        <button id="closeGallery" class="icon" aria-label="關閉收藏" data-en-label="Close collection">
           <svg><use href="#i-close" /></svg>
         </button>
         <div class="heading">
@@ -246,23 +266,23 @@
         <div class="awardsRow"></div>
         <p id="collectionNote"></p>
         <div id="list"></div>
-        <button id="returnButton">關閉</button>
+        <button id="returnButton" data-en="Close">關閉</button>
       </article>
     </dialog>
     <dialog id="manual" aria-labelledby="guide-title">
       <article>
-        <button id="close" class="icon" aria-label="關閉手冊">
+        <button id="close" class="icon" aria-label="關閉手冊" data-en-label="Close manual">
           <svg><use href="#i-close" /></svg>
         </button>
         <div class="heading">
           <canvas id="company" width="320" height="212"></canvas><span>LUMON INDUSTRIES</span>
         </div>
-        <h2 id="guide-title">巨量資料精算員手冊</h2>
+        <h2 id="guide-title" data-en="Refiner’s Manual">巨量資料精算員手冊</h2>
         <div class="row">
           <b>01</b>
           <div>
-            <h3>移動放大鏡與數字區</h3>
-            <p>
+            <h3 data-en="Move the lens and pan">移動放大鏡與數字區</h3>
+            <p data-en="Drag the trackball to move the lens. Hold it at the edge to pan, then release to stop. You can also drag the number field, use the arrow keys or scroll. Hold Shift while scrolling to pan sideways.">
               拖黑球移動放大鏡，推到邊緣按住就能平移，放開即停。也能直接拖曳數字區、按方向鍵或滾動滑鼠滾輪。按住 Shift 再滾動可左右移動。
             </p>
           </div>
@@ -270,8 +290,8 @@
         <div class="row">
           <b>02</b>
           <div>
-            <h3>點選相鄰數字</h3>
-            <p>
+            <h3 data-en="Select adjacent digits">點選相鄰數字</h3>
+            <p data-en="Match the target in order. Move up, down, left or right by one digit. Selected digits stay lit. Click one again to undo. Turn on Hints and use Find to locate the next digit. Use Shift + arrow keys to move the cursor and Space to select.">
               依目標逐顆點選上下左右相鄰的數字。選中的數字會持續放大發亮，再點可退回。開啟提示後可用「定位」找下一顆。按
               Shift 加方向鍵移動游標，空白鍵選取。
             </p>
@@ -280,8 +300,8 @@
         <div class="row">
           <b>03</b>
           <div>
-            <h3>歸檔並收集獎品</h3>
-            <p>點指定箱或按 1 到 5，答對一組加 5%。達到 10% 和 25% 可獲得桌上小物。完成 20 組後，獎品會擺上桌，點獎盃可更換。</p>
+            <h3 data-en="File numbers and earn prizes">歸檔並收集獎品</h3>
+            <p data-en="Click the indicated bin or press 1–5. Each correct set adds 5%. Earn desk items at 10% and 25%. Finish 20 sets to display your prize. Click the trophy to swap prizes.">點指定箱或按 1 到 5，答對一組加 5%。達到 10% 和 25% 可獲得桌上小物。完成 20 組後，獎品會擺上桌，點獎盃可更換。</p>
           </div>
         </div>
         <button id="resume">開始工作</button>

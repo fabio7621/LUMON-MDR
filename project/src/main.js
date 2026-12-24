@@ -6,8 +6,13 @@ import { makeDisplay, spot } from './desk/deskPrizes.js';
 import { deskPlay } from './desk/deskPlay.js';
 import { logo } from './shared/drawings.js';
 import { setSound, play } from './shared/audio.js';
+import { bindPage, getLanguage, setLanguage, t } from './shared/i18n.js';
+import { setupProfile } from './shared/profile.js';
 
 const $ = (id) => document.getElementById(id);
+const translatePage = bindPage();
+translatePage();
+setupProfile($('author'), $('github'), $('profile'));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const viewport = $('viewport'),
@@ -327,8 +332,7 @@ function fallback() {
   world.hidden = true;
   still.hidden = false;
   stillLayout();
-  $('dragLabel').textContent = '拖曳查看';
-  if (mode === 'room') roomControls();
+  roomControls();
 }
 async function initWorld() {
   let context;
@@ -363,7 +367,6 @@ async function initWorld() {
     still.hidden = true;
     dirty();
     roomControls();
-    $('dragLabel').textContent = '拖曳環視';
     world.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       fallback();
@@ -376,8 +379,8 @@ async function initWorld() {
 }
 function roomControls() {
   $('overhead').hidden = mode !== 'room';
-  $('overhead').querySelector('span').textContent = alternate ? '斜角視野' : '俯視座位';
-  $('view').querySelector('span').textContent = mode === 'room' ? '回到座位' : '全室視角';
+  $('overhead').querySelector('span').textContent = alternate ? t('斜角視野', 'Side view') : t('俯視座位', 'Top view');
+  $('view').querySelector('span').textContent = mode === 'room' ? t('回到座位', 'Back to desk') : t('全室視角', 'Room view');
   $('view')
     .querySelector('use')
     .setAttribute('href', mode === 'room' ? '#i-seat' : '#i-room');
@@ -390,13 +393,15 @@ function roomControls() {
     ratio() >= 0.81;
   $('start').classList.toggle('short', short);
   $('start').querySelector('span').textContent = focusAward
-    ? '返回座位'
+    ? t('返回座位', 'Back to desk')
     : mode === 'room'
-      ? '回座位工作'
+      ? t('回座位工作', 'Back to work')
       : short
-        ? '開機'
-        : '點擊電腦開機';
-  $('dragLabel').textContent = mode === 'room' && !env ? '左右滑動換視角' : env ? '拖曳環視' : '拖曳查看';
+        ? t('開機', 'Start')
+        : t('點擊電腦開機', 'Power on');
+  $('dragLabel').textContent = mode === 'room' && !env
+    ? t('左右滑動換視角', 'Swipe to turn')
+    : env ? t('拖曳環視', 'Drag to look around') : t('拖曳查看', 'Drag to pan');
 }
 function go(next, focus = false) {
   if (next === mode) return;
@@ -445,10 +450,13 @@ function go(next, focus = false) {
 }
 function helpOpen() {
   hideHover();
-  $('resume').textContent = mode === 'work' ? '繼續操作' : '啟動電腦';
+  $('resume').textContent = mode === 'work' ? t('繼續操作', 'Resume') : t('啟動電腦', 'Power on');
   terminalApp.cancel();
-  if (!terminalApp.archive.persisted)
-    $('saveNote').textContent = '瀏覽器未能儲存進度，關閉此分頁後可能會遺失。';
+  $('saveNote').textContent = terminalApp.archive.persisted
+    ? t('進度儲存在此瀏覽器。回座位後，試著點點筆筒、相框或獎品。',
+        'Progress is saved in this browser. Back at your desk, try clicking the pencils, photo or a prize.')
+    : t('瀏覽器未能儲存進度，關閉此分頁後可能會遺失。',
+        'This browser couldn’t save your progress. Closing this tab may erase it.');
   help.showModal();
 }
 function soundUnlock() {
@@ -464,13 +472,16 @@ function setIcon(button, icon, label) {
   button.title = label;
   button.setAttribute('aria-label', label);
 }
+function soundLabel() {
+  setIcon($('sound'), sound ? 'sound' : 'mute', sound ? t('關閉音效', 'Mute sound') : t('開啟音效', 'Enable sound'));
+}
 $('sound').onclick = () => {
   sound = !sound;
   setSound(sound);
   booted = sound;
   if (sound) play('key');
   $('sound').setAttribute('aria-pressed', String(sound));
-  setIcon($('sound'), sound ? 'sound' : 'mute', sound ? '關閉音效' : '開啟音效');
+  soundLabel();
 };
 $('help').onclick = helpOpen;
 $('close').onclick = () => help.close();
@@ -517,10 +528,27 @@ $('full').onclick = async () => {
     $('full').hidden = true;
   }
 };
-document.addEventListener('fullscreenchange', () => {
+function fullscreenLabel() {
   const f = !!document.fullscreenElement;
-  setIcon($('full'), f ? 'shrink' : 'expand', f ? '離開全螢幕' : '全螢幕');
-});
+  setIcon($('full'), f ? 'shrink' : 'expand', f ? t('離開全螢幕', 'Exit full screen') : t('全螢幕', 'Full screen'));
+}
+document.addEventListener('fullscreenchange', fullscreenLabel);
+for (const button of $('languages').children) {
+  button.onclick = (event) => {
+    const language = button.dataset.language;
+    if (language === getLanguage()) return;
+    setLanguage(language);
+    translatePage();
+    soundLabel();
+    fullscreenLabel();
+    $('hover').hidden = true;
+    roomControls();
+    terminalApp.refreshLanguage();
+    if (mode !== 'work') redrawScreen();
+    terminalApp.syncDisplay();
+    if (event.detail && terminalApp.stage === 'work') $('grid').focus({ preventScroll: true });
+  };
+}
 function screenHit(e) {
   if (env) return env.pick(e.clientX / innerWidth, e.clientY / innerHeight);
   if (mode === 'room') {
@@ -630,24 +658,24 @@ viewport.onpointermove = (e) => {
     const label =
       mode === 'room'
         ? hit === 'seat' || hit === 'screen'
-          ? '回座位工作'
-          : '回到座位'
+          ? t('回座位工作', 'Back to work')
+          : t('回到座位', 'Back to desk')
         : hit === 'manual'
-          ? '精算員手冊'
+          ? t('精算員手冊', 'Refiner’s Manual')
           : hit === 'lamp'
             ? lamp
-              ? '關閉桌燈'
-              : '開啟桌燈'
+              ? t('關閉桌燈', 'Turn lamp off')
+              : t('開啟桌燈', 'Turn lamp on')
             : hit === 'award' && focusAward
-              ? '輕轉獎品'
+              ? t('輕轉獎品', 'Spin prize')
               : desktop.label(hit);
     if (!hit || !label) {
       $('hover').hidden = true;
       return;
     }
-    $('hover').textContent = label;
+    if ($('hover').textContent !== label) $('hover').textContent = label;
     $('hover').hidden = false;
-    $('hover').style.left = clamp(e.clientX + 12, 12, innerWidth - 134) + 'px';
+    $('hover').style.left = clamp(e.clientX + 12, 12, innerWidth - $('hover').offsetWidth - 12) + 'px';
     $('hover').style.top = Math.max(3, e.clientY - 47) + 'px';
     return;
   }
@@ -758,7 +786,7 @@ window.addEventListener('keydown', (e) => {
     else unfocus();
     return;
   }
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
     e.preventDefault();
     if (focusAward) unfocus();
     else go('work');
@@ -783,9 +811,10 @@ addEventListener('blur', () => {
   terminalApp.cancel();
   hideHover();
 });
+soundLabel();
+fullscreenLabel();
 redrawScreen();
 terminalApp.syncDisplay();
-roomControls();
 fallback();
 initWorld();
 // Lower refresh rate when viewing the small in-world CRT. Stop drawing it while working.

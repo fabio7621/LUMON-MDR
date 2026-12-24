@@ -57,7 +57,8 @@ button {
     border-color 0.2s;
   touch-action: manipulation;
 }
-button:focus-visible {
+button:focus-visible,
+#profile:focus-visible {
   outline: 2px solid #c0eeff;
   outline-offset: 4px;
 }
@@ -130,6 +131,99 @@ footer {
 }
 header {
   top: calc(env(safe-area-inset-top) + clamp(17px, 3.4vh, 42px));
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+.utilities,
+#languages {
+  display: flex;
+  align-items: center;
+}
+.utilities {
+  --unit: 36px;
+  position: relative;
+  z-index: 1;
+  margin-right: clamp(16px, 1.8vw, 32px);
+  color: #edf7f3;
+  background: #092830c9;
+  border: 1px solid #d5ece659;
+  border-radius: 6px;
+  pointer-events: auto;
+}
+.utilities button {
+  height: var(--unit);
+  width: var(--unit);
+  padding: 0;
+  border-radius: 4px;
+}
+#author {
+  position: relative;
+}
+#github svg {
+  width: 19px;
+  height: 19px;
+}
+#github[aria-expanded='true'],
+#languages button:hover {
+  background: #d2efeb24;
+}
+#languages {
+  padding: 0 3px;
+  border-left: 1px solid #e0faf44d;
+}
+#languages button {
+  width: calc(var(--unit) - 3px);
+  height: calc(var(--unit) - 6px);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+#languages [aria-pressed='true'] {
+  color: #14353b;
+  background: #e0efe9;
+  text-shadow: none;
+}
+#profile {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -1px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 12px 14px;
+  border-radius: 3px;
+  background: #eeefdf;
+  color: #143a4a;
+  border-top: 4px solid #28616c;
+  box-shadow: 0 7px 18px #02172340;
+  text-decoration: none;
+  text-shadow: none;
+}
+/* Keep the pointer over the profile when crossing the gap below the icon. */
+#profile::before {
+  content: '';
+  position: absolute;
+  inset: -15px 0 100%;
+}
+#profile small {
+  text-align: left;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  font-weight: 600;
+}
+#profile strong {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+#profile svg {
+  width: 17px;
+  height: 17px;
+}
+#profile:hover strong,
+#profile:focus-visible strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 footer {
   bottom: calc(env(safe-area-inset-bottom) + clamp(18px, 3.6vh, 42px));
@@ -170,6 +264,9 @@ footer button {
   font-size: 18px;
   line-height: 1.15;
 }
+html:lang(en) #brand strong {
+  letter-spacing: 0.035em;
+}
 #brand span {
   font-size: 9px;
   letter-spacing: 0.205em;
@@ -183,6 +280,7 @@ footer button {
 }
 .actions {
   gap: 7px;
+  margin-left: auto;
   margin-right: -10px;
   filter: drop-shadow(0 1px 4px #0b272864);
 }
@@ -248,6 +346,7 @@ footer button {
 }
 #hover {
   position: fixed;
+  white-space: nowrap;
   pointer-events: none;
   background: #09242dea;
   border: 1px solid #effffe66;
@@ -479,6 +578,11 @@ small {
 }
 @media (max-width: 800px), (pointer: coarse) {
   .controls .wheel {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  html:lang(en) .controls .wheel {
     display: none;
   }
 }
@@ -1089,7 +1193,8 @@ small {
   border: 4px double #a3d4ff;
   z-index: 6;
   pointer-events: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 92vw;
   box-shadow: 0 8px 40px #031428b0;
   animation: deliverPerk 0.33s ease-out;
 }
@@ -1165,9 +1270,10 @@ small {
 }
 .awardsRow > div {
   flex: 1;
+  min-width: 0;
   text-align: center;
   font-size: 13px;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 .awardsRow canvas {
   width: 100%;
@@ -2005,5 +2111,144 @@ body.physical #hint {
 @media (max-height: 620px) and (min-aspect-ratio: 1/1) {
   body[data-stage='work'] #hint {
     bottom: max(1px, calc(env(safe-area-inset-bottom) * 0.47));
+  }
+}
+
+/* Leave the CRT unobstructed even when the translated toolbar is wider. */
+@media (max-width: 830px) {
+  .utilities {
+    --unit: 32px;
+    margin-right: 12px;
+  }
+  #brand {
+    gap: 10px;
+  }
+  #mark {
+    width: 52px;
+  }
+  #brand div {
+    padding-left: 10px;
+  }
+  #brand strong {
+    font-size: 14px;
+  }
+  #back {
+    margin-left: 0;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 600px) {
+  #brand div,
+  #back span,
+  #perspective span {
+    display: none;
+  }
+  [data-mode='work'] #back,
+  [data-mode='work'] #perspective {
+    width: 36px;
+    margin: 0;
+    padding: 0;
+  }
+  [data-mode='work'] #back svg,
+  [data-mode='work'] #perspective svg {
+    display: block;
+    width: 20px;
+  }
+  #overhead {
+    margin-right: 4px;
+  }
+  body[data-mode='room'] .controls {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  header {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+  }
+  .utilities {
+    margin-right: 7px;
+  }
+  #mark {
+    width: 43px;
+  }
+  #hints span {
+    display: none;
+  }
+  #hints svg {
+    display: block;
+  }
+  #hints {
+    padding: 0 3px;
+    gap: 1px;
+  }
+  .actions {
+    margin-right: 0;
+  }
+}
+@media (max-width: 385px) {
+  [data-mode='work'] #back,
+  [data-mode='work'] #perspective {
+    width: 29px;
+  }
+  #hints {
+    width: 30px;
+  }
+  #hints i {
+    display: none;
+  }
+  #hints[aria-pressed='false'] svg {
+    opacity: 0.6;
+  }
+}
+@media (max-height: 620px) and (min-aspect-ratio: 1/1) {
+  [data-mode='work'] header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 6px;
+  }
+  [data-mode='work'] .utilities {
+    --unit: 31px;
+    flex-direction: column;
+    margin: 0;
+  }
+  [data-mode='work'] #languages {
+    border: 0;
+    padding: 0 2px 3px;
+  }
+  [data-mode='work'] #author {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  [data-mode='work'] #profile {
+    left: calc(100% + 10px);
+    top: -1px;
+  }
+  [data-mode='work'] #profile::before {
+    inset: -4px 100% 0 -12px;
+  }
+  [data-mode='work'] #back,
+  [data-mode='work'] #perspective {
+    width: 62px;
+    height: 38px;
+    padding: 0;
+    margin: 0;
+  }
+  [data-mode='work'] #back span,
+  [data-mode='work'] #perspective span {
+    display: none;
+  }
+  [data-mode='work'] #back svg,
+  [data-mode='work'] #perspective svg {
+    display: block;
+  }
+  [data-mode='work'] #hint {
+    padding: 0 14vw;
+  }
+  .controls {
+    font-size: 12px;
+    letter-spacing: 0;
   }
 }

@@ -2,7 +2,9 @@
 
 ## 開始遊戲
 
-解壓縮後，用電腦瀏覽器開啟同一層的 **PLAY.html**。Three.js、圖片和音效程式都已內嵌，離線也能玩，無須安裝 Node.js。
+用瀏覽器開啟專案根目錄的 **index.html**。Three.js、圖片和音效程式都已內嵌，離線也能玩，無須安裝 Node.js。
+
+左上角的「中／EN」可隨時切換繁體中文和英文，保留目前的選取與進度。瀏覽器允許儲存時，下次開啟會沿用上次的語言。滑過或點一下 GitHub 圖示即可展開作者小卡，點帳號會另開 [@fabio7621](https://github.com/fabio7621) 的個人頁。
 
 1. 點辦公桌上的電腦開機，翻閱資料夾並選一份工作。
 2. 拖曳鍵盤上的黑色軌跡球移動放大鏡，推到邊緣並按住，數字區會跟著移動。放開即停。也可直接用手指或滑鼠拖曳數字區，或用方向鍵。滑鼠滾輪上下捲動，搭配 Shift 鍵可左右移動，觸控板支援雙向捲動。
@@ -33,7 +35,7 @@ project/
 │   ├── desk/           桌面互動與獎品（deskPlay、perkObjects、deskPrizes、awards）
 │   ├── refinement/     數字區、移動、放大鏡、軌跡球與工作進度（refinement、fieldMotion、magnifier、trackball、archive）
 │   ├── terminal/       電腦終端畫面（console、terminal）
-│   └── shared/         共用的繪圖工具與音效（drawings、audio）
+│   └── shared/         繪圖、音效、語言與作者小卡（drawings、audio、i18n、profile）
 ├── tests/              測試，入口是 test.mjs
 └── scripts/            建置腳本（build、build-offline）
 ```
@@ -50,4 +52,6 @@ npm run build
 npm run build:offline
 ```
 
-`npm run build` 更新網站版的 `dist/`，最後一行會重新產生上一層的 `PLAY.html`。壓縮檔附有套件鎖定檔和 Three.js 授權文件，未附 `node_modules/`、Git 歷史、私人主機設定或個人遊戲存檔。
+`npm run build` 更新網站版的 `dist/`，最後一行會重新產生上一層的 `PLAY.html`。GitHub Pages 使用根目錄的 `index.html`，要更新網站時，請用新建置的 `PLAY.html` 取代這個檔案，保留 `project/index.html` 作為樣板。
+
+壓縮檔附有套件鎖定檔和 Three.js 授權文件，未附 `node_modules/`、Git 歷史、私人主機設定或個人遊戲存檔。
