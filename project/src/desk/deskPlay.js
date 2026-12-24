@@ -1,13 +1,15 @@
 import { makePerks, paintPerk, perks } from './perkObjects.js';
 import { play } from '../shared/audio.js';
+import { t } from '../shared/i18n.js';
 
+const perkLabel = (id) => perks.find((perk) => perk.id === id).label;
 const objects = {
-  pens: ['輕撥筆筒裡的筆', 'pencils', 635],
-  photo: ['輕轉風景相框', 'key', 730],
-  tray: ['翻動文件', 'folder', 560],
-  eraser: ['橡皮擦', 'rubber', 450],
-  trap: ['編織指套', 'weave', 530],
-  award: ['近看獎品', 'select', 675],
+  pens: [() => t('輕撥筆筒裡的筆', 'Nudge pencils'), 'pencils', 635],
+  photo: [() => t('輕轉風景相框', 'Turn frame'), 'key', 730],
+  tray: [() => t('翻動文件', 'Flip papers'), 'folder', 560],
+  eraser: [perkLabel, 'rubber', 450],
+  trap: [perkLabel, 'weave', 530],
+  award: [() => t('近看獎品', 'Inspect award'), 'select', 675],
 };
 
 // A brief impulse, with no permanent transform or idle animation loop.
@@ -136,5 +138,5 @@ export function deskPlay(still, reduced, requestDraw) {
     }
     return active.size > 0;
   }
-  return { attach, sync, layout, hit, touch, tick, label: (id) => objects[id]?.[0] };
+  return { attach, sync, layout, hit, touch, tick, label: (id) => objects[id]?.[0](id) };
 }

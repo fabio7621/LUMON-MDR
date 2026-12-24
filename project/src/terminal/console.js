@@ -1,10 +1,11 @@
 import { arrows, FieldMotion, positionMonitor } from '../refinement/fieldMotion.js';
-import { files, gifts, levels, Archive } from '../refinement/archive.js';
+import { files, giftNames, levelNames, milestones, Archive } from '../refinement/archive.js';
 import { FileSession } from '../refinement/refinement.js';
 import { landscapeCard, bootFrame } from './terminal.js';
 import { paintAward } from '../desk/deskPrizes.js';
 import { trackball } from '../refinement/trackball.js';
 import { play } from '../shared/audio.js';
+import { t } from '../shared/i18n.js';
 
 export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, onRotate, mapDesk }) {
   const $ = (id) => document.getElementById(id);
@@ -21,6 +22,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     drawTime = -Infinity,
     pointer = null,
     timeout = 0,
+    perkStep,
     gesture,
     physical = false;
   const preferKey = 'mdr.hints.enabled';
@@ -44,14 +46,36 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
   const motion = new FieldMotion(session, reduce);
   const roller = trackball(session, motion, onRotate);
   const showPosition = positionMonitor(session, $('locator'), $('scope'), $('roller'));
+  function labelButton(button, text) {
+    button.querySelector('span').textContent = text;
+    button.title = text;
+    button.setAttribute('aria-label', text);
+  }
+  function toolbarLabels() {
+    labelButton($('back'), stage === 'work' || stage === 'complete' ? t('檔案索引', 'Files') : t('返回座位', 'Back to desk'));
+    labelButton($('perspective'), physical ? t('放大螢幕', 'Zoom in') : t('桌面操作', 'Desk view'));
+    $('hints').title = hints ? t('關閉提示', 'Turn hints off') : t('開啟提示', 'Turn hints on');
+  }
+  function refreshLanguage() {
+    toolbarLabels();
+    if (stage === 'boot') describeBoot();
+    if (stage === 'catalog') describeFile();
+    if (stage === 'work') {
+      describe();
+      session.refreshMessage();
+      if (!$('perks').hidden) describePerk();
+    }
+    if (stage === 'complete') describeAward();
+    if (gallery.open) renderCollection();
+  }
   function configureHints() {
     session.setHints(hints);
     document.body.classList.toggle('quiet', !hints);
     $('hints').setAttribute('aria-pressed', String(hints));
-    $('hints').title = hints ? '關閉提示' : '開啟提示';
     $('tip').hidden = !hints;
-    if (stage === 'catalog') showFile();
-    else if (stage === 'boot') messages('點一下可略過開機');
+    toolbarLabels();
+    if (stage === 'catalog') describeFile();
+    else if (stage === 'boot') describeBoot();
   }
   configureHints();
   $('hints').onclick = () => {
@@ -66,7 +90,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
   const togglePhysical = (enabled) => {
     physical = enabled;
     document.body.classList.toggle('physical', physical);
-    $('perspective').querySelector('span').textContent = physical ? '放大螢幕' : '桌面操作';
+    toolbarLabels();
     $('perspective')
       .querySelector('use')
       .setAttribute('href', physical ? '#i-seat' : '#i-table');
@@ -92,12 +116,18 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     if (a) paintAward($('deskAward'), a.type, archive.book.display + 1);
     onDisplay(a, archive.book.display + 1, archive.best);
   }
-  function perk(n, name) {
+  function describePerk() {
+    const name = milestones[perkStep];
+    $('perks').querySelector('span').textContent =
+      perkStep === 15 ? t('解鎖 ' + name, name + ' unlocked') : t(name + '已放上桌', name + ' added to desk');
+  }
+  function perk(n) {
     syncDisplay();
+    perkStep = n;
     const banner = $('perks');
     banner.querySelector('use').setAttribute('href', '#i-' + { 2: 'eraser', 5: 'trap', 15: 'music' }[n]);
     banner.querySelector('b').textContent = n * 5 + '%  /  LUMON';
-    banner.querySelector('span').textContent = n === 15 ? '解鎖 ' + name : name + '已放上桌';
+    describePerk();
     play(n === 15 ? 'dance' : 'reward');
     banner.hidden = false;
     clearTimeout(timeout);
@@ -115,8 +145,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     $('terminal').dataset.stage = next;
     $('perks').hidden = true;
 
-    const label = next === 'work' || next === 'complete' ? '檔案索引' : '返回座位';
-    $('backTitle').textContent = label;
+    toolbarLabels();
     pointer = null;
     gesture = null;
     messages('');
@@ -160,49 +189,62 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     }
     if (active() && !board.hidden) raf = requestAnimationFrame(draw);
   }
+  function describeBoot() {
+    messages(t('點一下可略過開機', 'Tap to skip startup'));
+    board.setAttribute('aria-label', t('路曼工業開機中，點一下略過', 'Lumon Industries is starting up. Tap to skip.'));
+  }
   function boot() {
     page('boot');
     startTime = performance.now();
     resize();
-    messages('點一下可略過開機');
-    board.setAttribute('aria-label', '路曼工業開機中，點一下略過');
+    describeBoot();
     play('boot');
     board.focus({ preventScroll: true });
     draw(startTime);
   }
-  function showFile(direction = 0) {
-    const [name, place, art] = files[index];
+  const tabs = files.map(([label], i) => {
+    const el = document.createElement('button');
+    el.title = label;
+    el.onclick = () => flip(i - index);
+    return el;
+  });
+  $('tabs').replaceChildren(...tabs);
+  function describeFile() {
+    const [name, place] = files[index];
     const rec = archive.record(index);
     const finished = rec.refined.length === 20;
+    const level = levelNames()[index % 3];
+    $('location').textContent = t(place + '　／　' + level, level);
+    $('incentive').querySelector('span').textContent =
+      (finished ? t('下次獎品・', 'Next · ') : '') + giftNames()[(archive.gift(index) + Number(finished)) % 3];
+    const action = finished ? t('再次挑戰', 'Replay') : rec.refined.length ? t('繼續精算', 'Resume') : t('開啟檔案', 'Open file');
+    $('enterFile').textContent = action;
+    $('openFile').setAttribute('aria-label', action + ' ' + name + t('，' + place + '，', ', ') + level);
+    tabs.forEach((el) => el.setAttribute('aria-label', t('翻到 ', 'Go to ') + el.title));
+    messages(
+      finished
+        ? t('本檔已完成，再次挑戰可獲得新一件獎品', 'File complete. Replay to earn another prize.')
+        : t('上下滑動或用方向鍵翻頁，點資料夾進入工作', 'Swipe or use arrow keys to browse. Tap a folder to open it.'),
+    );
+  }
+  function showFile(direction = 0) {
+    const [name, , art] = files[index];
+    const percent = archive.record(index).refined.length * 5 + '%';
     const num = (n) => String(n).padStart(2, '0');
     $('fileNum').textContent = num(index + 1) + ' / ' + num(files.length);
     $('tabName').textContent = 'MDR–' + num(index + 1);
     $('fileName').textContent = name;
-    $('location').textContent = place + '　／　' + levels[index % 3];
-    $('filePercent').textContent = rec.refined.length * 5 + '%';
-    $('meter').firstElementChild.style.width = rec.refined.length * 5 + '%';
-    $('incentive').querySelector('span').textContent =
-      (finished ? '下次獎品・' : '') + gifts[finished ? (archive.gift(index) + 1) % 3 : archive.gift(index)];
-    $('enterFile').textContent = finished ? '再次挑戰' : rec.refined.length ? '繼續精算' : '開啟檔案';
-    $('openFile').setAttribute('aria-label', $('enterFile').textContent + ' ' + name + '，' + place);
+    $('filePercent').textContent = percent;
+    $('meter').firstElementChild.style.width = percent;
     landscapeCard($('thumbnail').getContext('2d'), index, art);
-    $('tabs').replaceChildren(
-      ...files.map(([label], i) => {
-        const el = document.createElement('button');
-        el.setAttribute('aria-label', '翻到 ' + label);
-        el.title = label;
-        el.setAttribute('aria-current', String(i === index));
-        el.onclick = () => flip(i - index);
-        return el;
-      }),
-    );
+    tabs.forEach((el, i) => el.setAttribute('aria-current', String(i === index)));
+    describeFile();
     $('openFile').classList.remove('flip', 'reverse');
     if (direction) {
       void $('openFile').offsetWidth;
       $('openFile').classList.add('flip');
       if (direction < 0) $('openFile').classList.add('reverse');
     }
-    messages(finished ? '本檔已完成，再次挑戰可獲得新一件獎品' : '上下滑動或用方向鍵翻頁，點資料夾進入工作');
   }
   function browse(n) {
     if (session.busy) {
@@ -222,15 +264,16 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     play('folder');
   }
   function describe() {
-    if (!session.ready)
-      board.setAttribute(
-        'aria-label',
-        '目標 ' +
-          session.goal.join(' ') +
-          '，第 ' +
-          (session.target + 1) +
-          ' 號箱。逐顆點擊上下左右相鄰數字。',
-      );
+    if (session.ready) return;
+    const goal = session.goal.join(' ');
+    const bin = session.target + 1;
+    board.setAttribute(
+      'aria-label',
+      t(
+        `目標 ${goal}，第 ${bin} 號箱。逐顆點擊上下左右相鄰數字。`,
+        `Target ${goal}, Bin 0${bin}. Select adjacent digits in order, moving up, down, left or right.`,
+      ),
+    );
   }
   function startFile() {
     if (stage !== 'catalog') return;
@@ -244,15 +287,18 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     board.focus({ preventScroll: true });
     draw(performance.now());
   }
+  function describeAward() {
+    const a = archive.earned(),
+      edition = archive.awards.indexOf(a) + 1;
+    $('fileComplete').textContent = session.filename + t('  /  完成 100%', '  /  100% Complete');
+    $('won').textContent = giftNames()[a.type] + '　№ ' + String(edition).padStart(4, '0');
+    paintAward($('winner'), a.type, edition);
+  }
   function celebrate() {
     syncDisplay();
     if (!active()) return;
-    const a = archive.earned(),
-      edition = archive.awards.indexOf(a) + 1;
     page('complete');
-    $('fileComplete').textContent = session.filename + '  /  100% Complete';
-    $('won').textContent = gifts[a.type] + '　№ ' + String(edition).padStart(4, '0');
-    paintAward($('winner'), a.type, edition);
+    describeAward();
     $('complete')
       .querySelector('.stars')
       .replaceChildren(
@@ -288,10 +334,15 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     cancel();
     play('folder');
     gallery.showModal();
+    renderCollection();
+  }
+  function renderCollection() {
+    const gifts = giftNames();
+    const labels = t(['鋼筆', '肖像相框', '肖像杯'], ['Pen', 'Frame', 'Mug']);
     const counts = gifts.map((_, i) => unlocked(i).length);
-    $('galleryTitle').textContent = '最佳員工收藏　' + counts.filter(Boolean).length + ' / 3';
+    $('galleryTitle').textContent = t('最佳員工收藏　', 'Top Employee Awards · ') + counts.filter(Boolean).length + ' / 3';
     gallery.querySelector('.awardsRow').replaceChildren(
-      ...gifts.map((label, i) => {
+      ...labels.map((label, i) => {
         const el = document.createElement('div'),
           cv = document.createElement('canvas');
         cv.width = 600;
@@ -299,14 +350,17 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
         const entry = unlocked(i).at(-1);
         paintAward(cv, i, entry ? archive.awards.indexOf(entry) + 1 : 0);
         if (!entry) el.className = 'locked';
-        el.append(cv, document.createTextNode(['鋼筆', '肖像相框', '肖像杯'][i] + ' × ' + counts[i]));
+        el.append(cv, document.createTextNode(label + ' × ' + counts[i]));
         return el;
       }),
     );
     const total = archive.awards.length;
     $('collectionNote').textContent = total
-      ? '已完成 ' + total + ' 份檔案。點選獎品放上桌，點桌上的獎品可近看。'
-      : '每份檔案有 20 組數字，完成後就能領取資料夾上標示的獎品。';
+      ? t(
+          `已完成 ${total} 份檔案。點選獎品放上桌，點桌上的獎品可近看。`,
+          `${total} ${total === 1 ? 'file' : 'files'} complete. Choose a prize to display, then tap it on your desk for a closer look.`,
+        )
+      : t('每份檔案有 20 組數字，完成後就能領取資料夾上標示的獎品。', 'File all 20 groups to earn the prize shown on the folder.');
     $('list').replaceChildren(
       ...archive.awards
         .map((a, i) => {
@@ -316,7 +370,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
             tag = document.createElement('b');
           small.textContent = '№ ' + String(i + 1).padStart(4, '0') + ' · ' + files[a.file][0];
           caption.append(gifts[a.type], small);
-          tag.textContent = i === archive.book.display ? '展示中' : '放上桌';
+          tag.textContent = i === archive.book.display ? t('展示中', 'On display') : t('放上桌', 'Display');
           b.append(caption, tag);
           b.onclick = () => {
             archive.exhibit(i);
@@ -513,7 +567,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
       else back();
       return;
     }
-    if ((k === 'Enter' || k === ' ') && e.target.tagName === 'BUTTON') return;
+    if ((k === 'Enter' || k === ' ') && (e.target.tagName === 'BUTTON' || e.target.tagName === 'A')) return;
     const delta = arrows[k];
     if (delta || k === 'Enter' || k === ' ' || k === 'Backspace') e.preventDefault();
     if (stage === 'boot') {
@@ -562,6 +616,7 @@ export function workstation({ onExit, onDisplay, reduce, mirror, setPhysical, on
     key,
     session,
     archive,
+    refreshLanguage,
     collection,
     syncDisplay,
     blocked,

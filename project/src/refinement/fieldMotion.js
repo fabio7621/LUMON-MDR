@@ -1,3 +1,5 @@
+import { getLanguage, t } from '../shared/i18n.js';
+
 // Keep wheel, direct manipulation and key motion on the same bounded field.
 export const arrows = {
   ArrowLeft: [-1, 0],
@@ -113,7 +115,8 @@ export function positionMonitor(session, map, win, button) {
     lens = '';
   return () => {
     const { pageX: x, pageY: y, cols, rows, nx, ny } = session;
-    const key = [x, y, nx, ny].join(',');
+    const language = getLanguage();
+    const key = [x, y, nx, ny, language].join(',');
     if (key !== page) {
       page = key;
       Object.assign(win.style, {
@@ -122,15 +125,28 @@ export function positionMonitor(session, map, win, button) {
         left: (100 * x) / cols + '%',
         top: (100 * y) / rows + '%',
       });
+      const col = Math.floor(x) + 1,
+        row = Math.floor(y) + 1;
       map.setAttribute(
         'aria-label',
-        '目前視野 X ' + (Math.floor(x) + 1) + ' / ' + cols + '，Y ' + (Math.floor(y) + 1) + ' / ' + rows,
+        t(
+          `目前視野 X ${col} / ${cols}，Y ${row} / ${rows}`,
+          `View starts at column ${col} of ${cols}, row ${row} of ${rows}`,
+        ),
       );
     }
-    const point = Math.round(session.lens.x * 100) + '%，垂直 ' + Math.round(session.lens.y * 100) + '%';
+    const horizontal = Math.round(session.lens.x * 100),
+      vertical = Math.round(session.lens.y * 100);
+    const point = `${horizontal},${vertical},${language}`;
     if (point !== lens) {
       lens = point;
-      button.setAttribute('aria-description', '放大鏡水平 ' + point + '，按 Enter 置中');
+      button.setAttribute(
+        'aria-description',
+        t(
+          `放大鏡水平 ${horizontal}%，垂直 ${vertical}%，按 Enter 置中`,
+          `Lens at ${horizontal}% across, ${vertical}% down. Press Enter to center.`,
+        ),
+      );
     }
   };
 }

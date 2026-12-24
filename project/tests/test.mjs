@@ -1,4 +1,5 @@
-import { FieldMotion } from '../src/refinement/fieldMotion.js';
+import { FieldMotion, positionMonitor } from '../src/refinement/fieldMotion.js';
+import { getLanguage, setLanguage } from '../src/shared/i18n.js';
 import './motion.test.mjs';
 import './arrow.test.mjs';
 import './selection.test.mjs';
@@ -407,7 +408,7 @@ test('Incorrect order resets the path, incorrect bin allows retry, incomplete in
   tapBin(f, l, target, 10);
   assert.equal(f.flight.valid, false);
   f.tick(700);
-  assert.ok(drawText(f, desktop, 700).includes('Nope.'));
+  assert.ok(drawText(f, desktop, 700).includes('錯誤'));
   f.tick(1400);
   assert.deepEqual(f.path, []);
   assert.equal(f.percent, 0);
@@ -428,9 +429,60 @@ test('Incorrect order resets the path, incorrect bin allows retry, incomplete in
   f.tick(4000);
   assert.equal(f.percent, 5);
   assert.equal(f.report.bin, target);
-  assert.ok(drawText(f, desktop, 4000).includes('5% Complete'));
+  assert.ok(drawText(f, desktop, 4000).includes('完成 5%'));
   f.tick(5100);
   assert.equal(f.report, null);
+});
+
+test('Switching languages updates live field feedback and preserves the active puzzle', (context) => {
+  const initial = getLanguage();
+  context.after(() => setLanguage(initial));
+  setLanguage('zh');
+  let message;
+  const f = session({ notify: (value) => (message = value) });
+  f.layout(...desktop);
+  f.centerOn(f.solution[0]);
+  f.pick(f.solution[0]);
+  const position = [f.pageX, f.pageY];
+  const labels = {
+    setAttribute(name, value) {
+      this[name] = value;
+    },
+  };
+  const monitor = positionMonitor(f, labels, { style: {} }, labels);
+  monitor();
+  assert.match(labels['aria-label'], /目前視野/);
+  assert.match(labels['aria-description'], /放大鏡/);
+  assert.match(message, /相鄰/);
+  assert.ok(drawText(f, desktop, 0).includes('目標'));
+
+  setLanguage('en');
+  f.refreshMessage();
+  monitor();
+  assert.match(labels['aria-label'], /column/);
+  assert.match(labels['aria-description'], /Lens/);
+  assert.match(message, new RegExp('adjacent ' + f.goal[1]));
+  const field = drawText(f, desktop, 10);
+  assert.ok(field.includes('TARGET') && field.includes('BIN 01'));
+  assert.deepEqual([f.pageX, f.pageY], position);
+  assert.deepEqual(f.path, [f.solution[0]]);
+
+  for (const n of f.solution.slice(1)) f.pick(n);
+  f.submit(1, 20);
+  f.tick(700);
+  assert.ok(drawText(f, desktop, 700).includes('Nope.'));
+  assert.match(message, /Wrong bin/);
+  setLanguage('zh');
+  f.refreshMessage();
+  assert.match(message, /分類錯誤/);
+  assert.ok(drawText(f, desktop, 800).includes('錯誤'));
+  f.tick(1400);
+  assert.deepEqual(f.path, f.solution);
+  f.submit(f.target, 1500);
+  f.tick(2300);
+  setLanguage('en');
+  assert.ok(drawText(f, desktop, 2400).includes('5% Complete'));
+  assert.equal(f.percent, 5);
 });
 
 test('Hints show the next digit, expire, and reset an off-trail selection without awarding progress', () => {

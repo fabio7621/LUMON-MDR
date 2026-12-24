@@ -1,3 +1,5 @@
+import { t } from '../shared/i18n.js';
+
 // Each folder has an independent work record. Finished rounds remain in the collection.
 export const files = [
   ['Cold Harbor', '冷港', 'harbor'],
@@ -19,9 +21,20 @@ const legacyNames = [
   'Montauk',
   'Allentown',
 ];
-export const gifts = ['最佳員工鋼筆', '最佳員工肖像相框', '最佳員工肖像杯'];
-export const levels = ['初階', '進階', '高階'];
-export const milestones = { 2: '橡皮擦', 5: '編織指套', 15: '音樂舞蹈體驗' };
+export const giftNames = () =>
+  t(['最佳員工鋼筆', '最佳員工肖像相框', '最佳員工肖像杯'], ['Fountain pen', 'Portrait frame', 'Portrait mug']);
+export const levelNames = () => t(['初階', '進階', '高階'], ['Beginner', 'Intermediate', 'Advanced']);
+export const milestones = {
+  get 2() {
+    return t('橡皮擦', 'Eraser');
+  },
+  get 5() {
+    return t('編織指套', 'Finger trap');
+  },
+  get 15() {
+    return t('音樂舞蹈體驗', 'Music Dance Experience');
+  },
+};
 const key = 'mdr.workstation.v4';
 const valid = (v, len) => Number.isInteger(v) && v >= 0 && v < len;
 function clean(codes) {

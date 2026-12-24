@@ -2,13 +2,19 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { DESK_X, DESK_Z } from '../scene/model.js';
 import { surface, gradient } from '../shared/drawings.js';
+import { milestones } from '../refinement/archive.js';
 
 // Positions are local to the desk. y describes the centre for projection,
 // while the animation pivot of each prop sits on the desktop.
 export const perks = [
-  { id: 'eraser', step: 2, x: -0.207, y: 0.009, z: 0.36, width: 0.078, depth: 0.034, label: '橡皮擦' },
-  { id: 'trap', step: 5, x: 0.155, y: 0.012, z: 0.36, width: 0.112, depth: 0.024, label: '編織指套' },
-];
+  { id: 'eraser', step: 2, x: -0.207, y: 0.009, z: 0.36, width: 0.078, depth: 0.034 },
+  { id: 'trap', step: 5, x: 0.155, y: 0.012, z: 0.36, width: 0.112, depth: 0.024 },
+].map((perk) => ({
+  ...perk,
+  get label() {
+    return milestones[this.step];
+  },
+}));
 
 function sleeve(c) {
   c.fillStyle = '#22628b';

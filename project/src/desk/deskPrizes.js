@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { surface } from '../shared/drawings.js';
-import { drawAward } from './awards.js';
+import { awardTitle, drawAward } from './awards.js';
 import { DESK_X, DESK_Z } from '../scene/model.js';
 
 export const spot = { x: -0.36, z: 0.254 };
@@ -109,7 +109,7 @@ export function makeDisplay(scene) {
         c.fillStyle = '#18354b';
         c.font = '700 62px sans-serif';
         c.textAlign = 'center';
-        c.fillText('最 佳 員 工', w / 2, 64);
+        c.fillText(awardTitle(), w / 2, 64, w - 80);
         c.font = 'bold 21px monospace';
         c.fillText('M D R   •   N° ' + String(edition).padStart(4, '0'), w / 2, 92);
         for (const x of [25, w - 25]) {

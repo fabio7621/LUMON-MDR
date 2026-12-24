@@ -1,4 +1,5 @@
 import { logo, random, gradient } from '../shared/drawings.js';
+import { t } from '../shared/i18n.js';
 
 // Original six-colour pixel landscapes, drawn at the resolution of the file thumbnails.
 export function landscapeCard(c, index, kind) {
@@ -161,32 +162,46 @@ export function landscapeCard(c, index, kind) {
     path(x, y + 2, x + 3, y - 1, 1);
   }
 }
+const bootZh = [
+  'LUMON / 系統  4.01',
+  '檢查記憶體 ............................ 正常',
+  '初始化螢幕 ............................ 正常',
+  '連接軌跡球 ............................ 正常',
+  '掛載檔案庫  /MDR',
+  '載入精算程式',
+  '驗證情緒索引  WO FC DR MA',
+  '檢查分類箱  01 02 03 04 05',
+  '驗證身分  /分離樓層',
+  '連線成功',
+  '就緒_',
+];
+const bootEn = [
+  'LUMON / SYSTEM  4.01',
+  'MEMORY CHECK .......................... OK',
+  'INITIALIZE DISPLAY .................... OK',
+  'CONNECT ROLLERBALL .................... OK',
+  'MOUNT ARCHIVE  /MDR',
+  'LOAD REFINEMENT PROGRAM',
+  'VERIFY TEMPER INDEX  WO FC DR MA',
+  'CHECK BINS  01 02 03 04 05',
+  'AUTHENTICATE  /SEVERED FLOOR',
+  'SESSION ESTABLISHED',
+  'READY_',
+];
 export function bootFrame(c, w, h, elapsed, reduce = false) {
-  const t = elapsed / 1000,
+  const seconds = elapsed / 1000,
     unit = Math.min(w / 1100, h / 680);
   c.save();
   c.fillStyle = gradient(c, 0, 0, 0, h, ['#03162e', '#062744', '#02162b']);
   c.fillRect(0, 0, w, h);
-  const commands = [
-    'LUMON / SYSTEM  4.01',
-    'MEMORY CHECK .......................... OK',
-    'INITIALIZE DISPLAY .................... OK',
-    'CONNECT ROLLERBALL .................... OK',
-    'MOUNT ARCHIVE  /MDR',
-    'LOAD REFINEMENT PROGRAM',
-    'VERIFY TEMPER INDEX  WO FC DR MA',
-    'CHECK BINS  01 02 03 04 05',
-    'AUTHENTICATE  /SEVERED FLOOR',
-    'SESSION ESTABLISHED',
-    'READY_',
-  ];
-  const v = reduce ? 1 : Math.min(1, Math.max(0, (t - 0.68) / 0.85));
+  const commands = t(bootZh, bootEn);
+  const v = reduce ? 1 : Math.min(1, Math.max(0, (seconds - 0.68) / 0.85));
   c.fillStyle = '#aadfff';
   c.font = '500 ' + unit * 27 + 'px monospace';
-  if (!reduce && t < 0.88) {
-    c.globalAlpha = Math.min(1, (0.88 - t) * 5);
+  if (!reduce && seconds < 0.88) {
+    c.globalAlpha = Math.min(1, (0.88 - seconds) * 5);
     commands
-      .slice(0, 1 + Math.floor(t * 16))
+      .slice(0, 1 + Math.floor(seconds * 16))
       .forEach((s, i) => c.fillText(s, w * 0.072, h * 0.108 + i * unit * 37));
     c.globalAlpha = 1;
   }
@@ -205,9 +220,9 @@ export function bootFrame(c, w, h, elapsed, reduce = false) {
   if (v > 0.66) {
     c.textAlign = 'center';
     c.font = '600 ' + unit * 23 + 'px monospace';
-    c.fillText('M A C R O D A T A   R E F I N E M E N T', w / 2, h * 0.767);
+    c.fillText(t('巨 量 資 料 精 算 部', 'M A C R O D A T A   R E F I N E M E N T'), w / 2, h * 0.767);
     const total = 26,
-      n = reduce ? total : Math.floor(Math.min(1, Math.max(0, (t - 1.18) / 1.05)) * total);
+      n = reduce ? total : Math.floor(Math.min(1, Math.max(0, (seconds - 1.18) / 1.05)) * total);
     for (let i = 0; i < total; i++) {
       c.fillStyle = i < n ? '#afe5ff' : '#245376';
       c.fillRect(w / 2 + (i - 13) * unit * 14, h * 0.825, unit * 11, unit * 6);

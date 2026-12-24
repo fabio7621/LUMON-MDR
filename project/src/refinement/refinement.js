@@ -1,5 +1,6 @@
 import { Magnifier } from './magnifier.js';
 import { logo, random, gradient } from '../shared/drawings.js';
+import { t } from '../shared/i18n.js';
 import { Archive, files, milestones } from './archive.js';
 export const tempers = ['WO', 'FC', 'DR', 'MA'];
 export const emotions = ['悲傷', '歡愉', '恐懼', '惡意'];
@@ -296,23 +297,39 @@ export class FileSession {
       this.pick(n, now);
     }
   }
+  // Keep transient feedback (such as a wrong bin) intact when switching languages.
+  message(zh, en) {
+    this.lastMessage = [zh, en];
+    this.refreshMessage();
+  }
+  refreshMessage() {
+    if (this.lastMessage) this.notify(t(...this.lastMessage));
+  }
   guide() {
     if (this.ready || !this.hints) {
-      this.notify('');
+      this.message('', '');
       return;
     }
     const n = this.path.length;
-    const chosen = this.path.map((i) => this.digits[i]).join(' ');
     if (this.path.some((p, i) => this.digits[p] !== this.goal[i])) {
-      this.notify('已選 ' + chosen + '　·　上方橘色數字表示不符，可退回重選');
+      const chosen = this.path.map((i) => this.digits[i]).join(' ');
+      this.message(
+        `已選 ${chosen}　·　上方橘色數字表示不符，可退回重選`,
+        `Selected ${chosen} · Orange marks errors.`,
+      );
       return;
     }
     if (this.completePath) {
-      this.notify('點 ' + binName(this.target) + ' 號箱提交，或點已選數字退回');
+      const bin = binName(this.target);
+      this.message(`點 ${bin} 號箱提交，或點已選數字退回`, `File in Bin ${bin} or tap a digit to undo.`);
       return;
     }
-    if (n) this.notify('下一顆請選相鄰的 ' + this.goal[n] + '　·　再點一次可退回');
-    else this.notify('拖黑球到邊緣可平移，也能直接拖曳數字區');
+    if (n)
+      this.message(
+        `下一顆請選相鄰的 ${this.goal[n]}　·　再點一次可退回`,
+        `Pick an adjacent ${this.goal[n]}. Tap again to undo.`,
+      );
+    else this.message('拖黑球到邊緣可平移，也能直接拖曳數字區', 'Drag the grid or roll to the edge to pan.');
   }
   pick(n, now = performance.now()) {
     if (this.ready || this.busy || !Number.isInteger(n) || n < 0 || n >= this.digits.length) return false;
@@ -333,7 +350,7 @@ export class FileSession {
     if (this.selected && !adjacent(this.path.at(-1), n, this.cols)) {
       this.sound('key');
       this.denied = { n, until: now + 350 };
-      this.notify('只能接在上一顆的上、下、左、右');
+      this.message('只能接在上一顆的上、下、左、右', 'Move one step up, down, left or right.');
       return false;
     }
     this.path.push(n);
@@ -371,14 +388,19 @@ export class FileSession {
     this.hintTile = this.solution[this.path.length];
     if (!this.solution.every((n) => this.visible(n, 0.65))) this.centerOn(this.hintTile);
     this.tipUntil = now + 2600;
-    this.notify(onTrail ? '找找看閃著底線的數字' : '已清除原本的選取，從閃著底線的數字開始');
+    if (onTrail) this.message('找找看閃著底線的數字', 'Look for the flashing underline.');
+    else this.message('已清除原本的選取，從閃著底線的數字開始', 'Cleared. Start at the flashing underline.');
     this.sound('key');
   }
   submit(bin, now) {
     if (this.busy || this.ready || !Number.isInteger(bin) || bin < 0 || bin > 4) return;
     if (!this.completePath) {
       if (!this.selected) this.report = { bin, until: now + 1300 };
-      this.notify('還要選 ' + (this.goal.length - this.path.length) + ' 顆，依序連成一組');
+      const left = this.goal.length - this.path.length;
+      this.message(
+        `還要選 ${left} 顆，依序連成一組`,
+        `Pick ${left} more ${left === 1 ? 'digit' : 'digits'} in order.`,
+      );
       return;
     }
     const valid = this.matches;
@@ -394,6 +416,12 @@ export class FileSession {
     this.cursor = null;
     this.sound('key');
   }
+  incorrect(valid, returned) {
+    const bin = binName(this.target);
+    if (!valid) this.message('順序不符，請重新選取', 'Wrong order. Try again.');
+    else if (returned) this.message(`數字正確，請改投 ${bin} 號箱`, `Correct digits. Use Bin ${bin}.`);
+    else this.message(`分類錯誤，請改投 ${bin} 號箱`, `Wrong bin. Use Bin ${bin}.`);
+  }
   tick(now) {
     if (this.report && this.report.until < now) this.report = null;
     if (this.denied && this.denied.until < now) this.denied = null;
@@ -408,16 +436,14 @@ export class FileSession {
       fly.played = true;
       if (!fly.correct) {
         this.sound('error');
-        this.notify(
-          fly.valid ? '分類錯誤，請改投 ' + binName(this.target) + ' 號箱' : '順序不符，請重新選取',
-        );
+        this.incorrect(fly.valid, false);
       }
     }
     if (age < (fly.correct ? 680 : 1220)) return;
     this.flight = null;
     if (!fly.correct) {
       if (!fly.valid) this.path = [];
-      this.notify(fly.valid ? '數字正確，請改投 ' + binName(this.target) + ' 號箱' : '順序不符，請重新選取');
+      this.incorrect(fly.valid, true);
       return;
     }
     this.data.refined.push(fly.item.code);
@@ -436,9 +462,10 @@ export class FileSession {
     this.sound('submit');
     const found = milestones[this.data.refined.length];
     if (found) this.milestone(this.data.refined.length, found);
-    this.notify(
-      binName(fly.bin) + ' 號箱已收錄 ' + tempers[fly.item.code % 4] + '　·　下一組 ' + this.goal.join(' '),
-    );
+    const bin = binName(fly.bin),
+      temper = tempers[fly.item.code % 4],
+      next = this.goal.join(' ');
+    this.message(`${bin} 號箱已收錄 ${temper}　·　下一組 ${next}`, `${temper} filed in Bin ${bin} · Next ${next}`);
   }
   point(n, l, t) {
     const a = this.angles[n],
@@ -505,7 +532,7 @@ export class FileSession {
       '600',
     );
     text(
-      this.percent + '% Complete',
+      t(`完成 ${this.percent}%`, `${this.percent}% Complete`),
       barX + barW - 13 * unit,
       barY + barH * 0.545,
       (mobile ? 21 : 27) * unit,
@@ -523,11 +550,11 @@ export class FileSession {
       line(side * 0.72, y, w - side * 0.72, y, ink, 2.1 * unit);
       line(side * 0.72, y + 5 * unit, w - side * 0.72, y + 5 * unit, dim, 1.3 * unit);
     }
-    const t = time / 1000,
+    const seconds = time / 1000,
       fly = this.flight,
       selected = this.selected,
       fg = fly ? Math.max(0, time - fly.start) : 0;
-    const pos = (n) => this.point(n, l, t);
+    const pos = (n) => this.point(n, l, seconds);
     if (!this.ready) {
       const mid = h * (mobile ? 0.144 : 0.15),
         left = side + 4 * unit,
@@ -542,10 +569,11 @@ export class FileSession {
         dim,
         'left',
       );
-      text('BOX ' + binName(this.target), right, mid, sz, ink, 'right', '600');
+      const bin = binName(this.target);
+      text(t(`${bin} 號箱`, `BIN ${bin}`), right, mid, sz, ink, 'right', '600');
       const step = (mobile ? 48 : 55) * unit;
       const start = w / 2 - ((this.goal.length - 1) * step) / 2;
-      if (!mobile) text('目標', start - step * 0.88, mid, 21 * unit, ink, 'right');
+      if (!mobile) text(t('目標', 'TARGET'), start - step * 0.88, mid, 21 * unit, ink, 'right');
       for (let j = 0; j < this.goal.length; j++) {
         const x = start + j * step,
           y = mid;
@@ -572,7 +600,7 @@ export class FileSession {
       }
     }
     const px = Math.min(cw, ch);
-    const pulse = (1 + Math.sin(3.02 * t)) * 0.5;
+    const pulse = (1 + Math.sin(3.02 * seconds)) * 0.5;
     const elapsed = Math.max(0, time - this.started);
     const clue = this.reduced ? 0.17 : Math.min(0.34, 0.11 + 0.022 * (elapsed / 1000));
     const last = this.path.at(-1);
@@ -666,7 +694,7 @@ export class FileSession {
         open = fly && fly.bin === b;
       let col = active || over ? strong : ink;
       if (active || over) {
-        c.fillStyle = active ? 'rgba(171,230,255,' + (0.65 + 0.28 * Math.sin(t * 5)) + ')' : '#9adeff2f';
+        c.fillStyle = active ? 'rgba(171,230,255,' + (0.65 + 0.28 * Math.sin(seconds * 5)) + ')' : '#9adeff2f';
         c.fillRect(x, boxY, boxW, boxH);
       }
       const stroke = active ? 3.2 : 2;
@@ -717,7 +745,7 @@ export class FileSession {
         c.fillStyle = back;
         c.fillRect(w * 0.38, h * 0.395, w * 0.24, h * 0.092);
         rect(w * 0.38, h * 0.395, w * 0.24, h * 0.092, ink, 3 * unit);
-        text('Nope.', w * 0.5, h * 0.445, 40 * unit, strong);
+        text(t('錯誤', 'Nope.'), w * 0.5, h * 0.445, 40 * unit, strong);
       }
     }
     if (this.report && !fly) {

@@ -1,5 +1,8 @@
 // Award cabinet illustrations. Draw in a 600 × 500 design space at the caller's scale.
 import { logo } from '../shared/drawings.js';
+import { t } from '../shared/i18n.js';
+
+export const awardTitle = () => t('最 佳 員 工', 'TOP EMPLOYEE');
 
 const gold = [
   '#674116',
@@ -164,7 +167,7 @@ function plaque(c, x, y, w, h, id) {
     oval(c, s, h / 2, 3.2, 3.2, screw, '#625742');
     path(c, 'M' + (s - 2) + ' ' + (h / 2 + 1.4) + 'l4 -2.8', null, '#202e36', 1);
   }
-  caption(c, '最 佳 員 工', 0, h * 0.362, h * 0.46, '#1c2833', w - 42, cjk, 800);
+  caption(c, awardTitle(), 0, h * 0.362, h * 0.46, '#1c2833', w - 42, cjk, 800);
   caption(c, number(id), 0, h * 0.755, h * 0.21, '#202b34', w - 40, 'monospace', 700);
   c.restore();
 }
@@ -472,7 +475,7 @@ function mug(c, id) {
   star(c, 124, 187, 7, '#ba904a');
   star(c, 388, 187, 7, '#ba904a');
   c.restore();
-  caption(c, '最 佳 員 工', 256, 371, 32, navy, 201, cjk, 800);
+  caption(c, awardTitle(), 256, 371, 32, navy, 201, cjk, 800);
   caption(c, number(id), 256, 400, 14, navy, 175, 'monospace', 700);
   path(c, 'M105 90 Q108 325 141 426 Q135 274 133 90Z', '#ffffff20');
   path(c, 'M137 90 Q140 301 147 335 L145 90Z', '#ffffff42');
